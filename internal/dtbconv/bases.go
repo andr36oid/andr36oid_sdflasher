@@ -43,6 +43,11 @@ func BaseSources() string {
 }
 
 // BaseProfiles are the BOOT folders of a release image that hold the same
-// DTBs as the embedded bases. The flasher prefers these, so the result
-// matches the kernel of the release it writes.
-var BaseProfiles = map[Family]string{Genuine: "Panels/Panel4", EE: "Experimental/EE-G80-Panel8", Soy: "Experimental/Soy-Panel5"}
+// DTBs as the embedded bases, newest path first: the G80 Panel 8 moved from
+// Experimental to Devices after 2026-10-22. The flasher prefers these, so the
+// result matches the kernel of the release it writes.
+var BaseProfiles = map[Family][]string{
+	Genuine: {"Panels/Panel4"},
+	EE:      {"Devices/EE-G80-Panel8", "Experimental/EE-G80-Panel8"},
+	Soy:     {"Experimental/Soy-Panel5"},
+}

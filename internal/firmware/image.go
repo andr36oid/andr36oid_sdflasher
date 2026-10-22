@@ -319,6 +319,9 @@ func Profiles(fs filesystem.FileSystem) ([]Profile, error) {
 			if !ok || info.Name == "" {
 				return fmt.Errorf("profile %s has no line in %s", id, ProfileList)
 			}
+			if info.Hidden {
+				return nil
+			}
 			if info.Console == "" {
 				info.Console = info.Name
 			}
@@ -355,8 +358,9 @@ func (p Profile) For(console string) bool {
 //
 //	folder|console|name|flags
 //
-// flags, comma separated: "experimental" (asked about before use) and
-// "also=<console>;<console>" (listed under those consoles too).
+// flags, comma separated: "experimental" (asked about before use),
+// "also=<console>;<console>" (listed under those consoles too) and "hidden" (a copy
+// kept at a board's old path for older flashers and cards, not offered here).
 const ProfileList = "andr36oid-profiles.txt"
 
 // ErrNoProfileList is an image from before 2026-10-22, which names its profiles nowhere.
@@ -367,6 +371,7 @@ type profileInfo struct {
 	Name, Console string
 	AlsoFor       []string
 	Experimental  bool
+	Hidden        bool
 }
 
 func parseProfileList(b []byte) map[string]profileInfo {
@@ -387,6 +392,8 @@ func parseProfileList(b []byte) map[string]profileInfo {
 				switch {
 				case flag == "experimental":
 					info.Experimental = true
+				case flag == "hidden":
+					info.Hidden = true
 				case strings.HasPrefix(flag, "also="):
 					for _, c := range strings.Split(strings.TrimPrefix(flag, "also="), ";") {
 						if c = strings.TrimSpace(c); c != "" {

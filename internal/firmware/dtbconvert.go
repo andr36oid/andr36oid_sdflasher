@@ -54,10 +54,13 @@ func readCustom(custom string) ([]byte, error) {
 	return b, nil
 }
 
-func findProfile(im *Image, id string) *Profile {
-	for i := range im.Profiles {
-		if im.Profiles[i].ID == id {
-			return &im.Profiles[i]
+// findProfile is the first of ids the image has.
+func findProfile(im *Image, ids ...string) *Profile {
+	for _, id := range ids {
+		for i := range im.Profiles {
+			if im.Profiles[i].ID == id {
+				return &im.Profiles[i]
+			}
 		}
 	}
 	return nil
@@ -73,8 +76,8 @@ func imageBases(fs filesystem.FileSystem, im *Image) dtbconv.Bases {
 		}
 		return nil
 	}
-	for fam, id := range dtbconv.BaseProfiles {
-		p := findProfile(im, id)
+	for fam, ids := range dtbconv.BaseProfiles {
+		p := findProfile(im, ids...)
 		if p == nil {
 			continue
 		}
@@ -122,7 +125,7 @@ func conversionWith(fs filesystem.FileSystem, im *Image, input []byte, preview b
 		r = &dtbconv.Result{Model: d.Model, Width: d.Width, Height: d.Height}
 	}
 	c := &Conversion{Result: r, Input: input, Matches: id.Matches, Refusal: refusal}
-	if p := findProfile(im, dtbconv.BaseProfiles[r.Family]); p != nil {
+	if p := findProfile(im, dtbconv.BaseProfiles[r.Family]...); p != nil {
 		c.Profile = p.ID
 	}
 	if refusal != "" {

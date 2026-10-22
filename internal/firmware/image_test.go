@@ -184,3 +184,21 @@ func TestPrepareBootKeepsKernelTweaks(t *testing.T) {
 		}
 	}
 }
+
+// A board that left Experimental keeps a hidden copy there for older flashers: read, but
+// never offered, and the conversion base is found at either path.
+func TestHiddenProfileAndMovedBase(t *testing.T) {
+	list := parseProfileList([]byte("Devices/EE-G80-Panel8|G80|G80C — Panel 8|also=R36S V12 clone\n" +
+		"Experimental/EE-G80-Panel8|G80|G80C — Panel 8 (older flashers)|hidden\n"))
+	if !list["Experimental/EE-G80-Panel8"].Hidden || list["Devices/EE-G80-Panel8"].Hidden {
+		t.Fatalf("hidden flags read as %+v", list)
+	}
+	moved := &Image{Profiles: []Profile{{ID: "Panels/Panel4"}, {ID: "Devices/EE-G80-Panel8"}}}
+	if p := findProfile(moved, "Devices/EE-G80-Panel8", "Experimental/EE-G80-Panel8"); p == nil || p.ID != "Devices/EE-G80-Panel8" {
+		t.Fatalf("new image: base %+v", p)
+	}
+	old := &Image{Profiles: []Profile{{ID: "Experimental/EE-G80-Panel8"}}}
+	if p := findProfile(old, "Devices/EE-G80-Panel8", "Experimental/EE-G80-Panel8"); p == nil || p.ID != "Experimental/EE-G80-Panel8" {
+		t.Fatalf("older image: base %+v", p)
+	}
+}
