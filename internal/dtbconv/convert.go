@@ -115,6 +115,9 @@ func Convert(input []byte, bases Bases) (*Result, error) {
 	if !ok {
 		return nil, refuse("This DTB is not for an RK3326 console (compatible: %s).", strings.Join(compat, ", "))
 	}
+	if mainlineTree(in) {
+		return nil, refuse("This DTB is made for the mainline Linux kernel (ROCKNIX, AmberELEC and others). Only ArkOS, dArkOS and stock EmuELEC DTBs can be converted.")
+	}
 	c := &conv{in: in, res: &Result{Model: in.Root.String("model")}}
 	if e := c.findJoypad(); e != nil {
 		return nil, e

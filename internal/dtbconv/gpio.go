@@ -29,6 +29,10 @@ func gpioBank(n *Node) (uint32, bool) {
 	if n == nil || !n.Has("gpio-controller") {
 		return 0, false
 	}
+	// Mainline uses gpio@address; BSP names the same controllers gpio0@address.
+	if bank, ok := map[string]uint32{"gpio@ff040000": 0, "gpio@ff250000": 1, "gpio@ff260000": 2, "gpio@ff270000": 3}[n.Name]; ok {
+		return bank, true
+	}
 	name := strings.SplitN(n.Name, "@", 2)[0]
 	if !strings.HasPrefix(name, "gpio") {
 		return 0, false

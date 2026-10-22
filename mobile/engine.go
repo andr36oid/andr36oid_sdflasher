@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/andr36oid/andr36oid-sdflasher/internal/catalog"
+	"github.com/andr36oid/andr36oid-sdflasher/internal/dtbconv"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/firmware"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/flash"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/i18n"
@@ -373,13 +374,14 @@ func StorageLayout(size int64, wantGiB int) string {
 }
 
 type conversion struct {
-	Family   string   `json:"family"`
-	Profile  string   `json:"profile"`
-	Model    string   `json:"model"`
-	Width    uint32   `json:"width"`
-	Height   uint32   `json:"height"`
-	Warnings []string `json:"warnings"`
-	Report   string   `json:"report"`
+	Matches  []dtbconv.Match `json:"matches"`
+	Family   string          `json:"family"`
+	Profile  string          `json:"profile"`
+	Model    string          `json:"model"`
+	Width    uint32          `json:"width"`
+	Height   uint32          `json:"height"`
+	Warnings []string        `json:"warnings"`
+	Report   string          `json:"report"`
 }
 
 // ConvertDTB checks the console's own (ArkOS, dArkOS or stock EmuELEC) DTB
@@ -395,7 +397,7 @@ func (s *Session) ConvertDTB(path string) (string, error) {
 	if e != nil {
 		return "", e
 	}
-	return encode(conversion{Family: c.Family.Label(), Profile: c.Profile, Model: c.Model, Width: c.Width, Height: c.Height, Warnings: append([]string{}, c.Warnings...), Report: c.Report()})
+	return encode(conversion{Matches: c.Matches, Family: c.Family.Label(), Profile: c.Profile, Model: c.Model, Width: c.Width, Height: c.Height, Warnings: append([]string{}, c.Warnings...), Report: c.Report()})
 }
 
 // TooOldImage is the build date (2006-01-02) of an image file name from before
@@ -409,3 +411,26 @@ func Translate(locale, key string) string { return i18n.Text(locale, key) }
 // MinCardBytes is the smallest card a new installation takes (flash.MinCardBytes).
 func MinCardBytes() int64                { return flash.MinCardBytes }
 func ResolveLocale(locale string) string { return i18n.Resolve(locale) }
+
+// IdentifyDTB describes any DTB without changing the session or writing files.
+// A loaded release enables matching; an empty session still describes the file.
+func (s *Session) IdentifyDTB(path, locale string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id, e := firmware.IdentifyCustom(s.image, path)
+	if e != nil {
+		return "", e
+	}
+	return id.Report(func(key string, args ...any) string { return i18n.Text(locale, key, args...) }), nil
+}
+
+// IdentifyDTBData supports Android's document picker entirely in memory.
+func (s *Session) IdentifyDTBData(data []byte, locale string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id, e := firmware.IdentifyDTB(s.image, data)
+	if e != nil {
+		return "", e
+	}
+	return id.Report(func(key string, args ...any) string { return i18n.Text(locale, key, args...) }), nil
+}

@@ -148,3 +148,54 @@ func TestRecoveryRejectsAnotherCardInSameReader(t *testing.T) {
 		t.Fatal("recovery wrote a different card")
 	}
 }
+
+func TestIdentifyWithoutRelease(t *testing.T) {
+	s, e := NewSession(t.TempDir())
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, tc := range []struct{ locale, want string }{{"en", "Choose a release"}, {"de", "Wähle ein Release"}} {
+		report, e := s.IdentifyDTB("../internal/dtbconv/testdata/kinhank-k36-emuelec.dtb", tc.locale)
+		if e != nil {
+			t.Fatal(e)
+		}
+		if !strings.Contains(report, tc.want) || !strings.Contains(report, "GPIO") {
+			t.Fatal(report)
+		}
+		if s.image != nil {
+			t.Fatal("identify changed session")
+		}
+	}
+}
+
+func TestIdentifyBytesDoesNotCreateFiles(t *testing.T) {
+	dir := t.TempDir()
+	s, e := NewSession(dir)
+	if e != nil {
+		t.Fatal(e)
+	}
+	data, e := os.ReadFile("../internal/dtbconv/testdata/rocknix-r36s.dtb")
+	if e != nil {
+		t.Fatal(e)
+	}
+	report, e := s.IdentifyDTBData(data, "en")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if !strings.Contains(report, "Mainline Linux") {
+		t.Fatal(report)
+	}
+	files, e := os.ReadDir(dir)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(files) != 0 {
+		t.Fatal("identify created files")
+	}
+	if _, e = s.IdentifyDTBData([]byte("invalid"), "en"); e == nil {
+		t.Fatal("accepted invalid bytes")
+	}
+	if _, e = s.IdentifyDTBData(make([]byte, (4<<20)+1), "en"); e == nil {
+		t.Fatal("accepted oversized DTB")
+	}
+}

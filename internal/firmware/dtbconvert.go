@@ -2,6 +2,7 @@ package firmware
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path"
 	"strings"
@@ -29,8 +30,9 @@ const BackupDir = "andr36oid-dtb-backup"
 // files it goes with.
 type Conversion struct {
 	*dtbconv.Result
-	Profile string // device profile of the board family, e.g. "Experimental/EE-G80-Panel8"
-	Input   []byte // the user's original file
+	Profile string          // device profile of the board family, e.g. "Experimental/EE-G80-Panel8"
+	Input   []byte          // the user's original file
+	Matches []dtbconv.Match // hardware matches in the selected release
 }
 
 func readCustom(custom string) ([]byte, error) {
@@ -100,14 +102,19 @@ func imageBases(fs filesystem.FileSystem, im *Image) dtbconv.Bases {
 }
 
 func convertWith(fs filesystem.FileSystem, im *Image, input []byte) (*Conversion, error) {
-	r, e := dtbconv.Convert(input, imageBases(fs, im))
+	id, r, e := identifyWith(fs, im, input)
 	if e != nil {
 		return nil, e
 	}
-	c := &Conversion{Result: r, Input: input}
+	if r == nil {
+		_, e = dtbconv.Convert(input, imageBases(fs, im))
+		return nil, e
+	}
+	c := &Conversion{Result: r, Input: input, Matches: id.Matches}
 	if p := findProfile(im, dtbconv.BaseProfiles[r.Family]); p != nil {
 		c.Profile = p.ID
 	}
+
 	return c, nil
 }
 
@@ -166,4 +173,29 @@ func writeConversion(fs filesystem.FileSystem, write func(string, []byte) error,
 		}
 	}
 	return nil
+}
+
+// Report includes the profile comparison even when the user converts anyway.
+func (c *Conversion) Report() string {
+	var b strings.Builder
+	b.WriteString("Release profile comparison (converted hardware; source evidence retained):\n")
+	if len(c.Matches) == 0 {
+		b.WriteString("No matching profile in this release; conversion is available.\n")
+	}
+	for _, m := range c.Matches {
+		fmt.Fprintf(&b, "%s [%s]: %s hardware match, %d/100 similarity.\n", m.Name, m.ID, m.Kind, m.Score)
+		if m.Kind == "exact" {
+			fmt.Fprintf(&b, "This is the %s console, which andr36oid supports directly. Use the shipped profile.\n", m.Name)
+		} else if m.Cosmetic {
+			b.WriteString("Only cosmetic differences; the shipped profile is recommended.\n")
+		} else {
+			b.WriteString("Hardware differences or incomplete evidence: review before choosing the profile or conversion.\n")
+		}
+		for _, d := range m.Differences {
+			fmt.Fprintf(&b, "- %s\n", d)
+		}
+	}
+	b.WriteString("\n")
+	b.WriteString(c.Result.Report())
+	return b.String()
 }
