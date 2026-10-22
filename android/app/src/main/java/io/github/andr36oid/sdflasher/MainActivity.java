@@ -316,6 +316,7 @@ public final class MainActivity extends Activity {
         false);
     button("Download a release…", v -> releases());
     button("Choose image from disk…", v -> pick(1));
+    button("Identify a DTB", v -> pick(5));
     imageLabel = label("", false);
 
     section(1);
@@ -341,6 +342,7 @@ public final class MainActivity extends Activity {
     label(t("DTB"), true);
     customLabel = label("", false);
     button("Use my console’s own DTB file…", v -> chooseOwnDTB());
+    button("Identify a DTB", v -> pick(5));
     button(
         "Advanced: custom DTB",
         v ->
@@ -659,6 +661,11 @@ public final class MainActivity extends Activity {
       WorkState.reviewReady = false;
       if (WorkState.error.isEmpty()) confirmWrite();
     }
+    if (!busy && !WorkState.identification.isEmpty()) {
+      String report = WorkState.identification;
+      WorkState.identification = "";
+      showIdentification(report);
+    }
     if (!busy && WorkState.conversion != null) {
       JSONObject c = WorkState.conversion;
       WorkState.conversion = null;
@@ -897,6 +904,23 @@ public final class MainActivity extends Activity {
         false,
         () -> {
           if (request == 1) WorkState.clearImage();
+          if (request == 5) {
+            try (InputStream in = app.getContentResolver().openInputStream(uri);
+                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+              if (in == null) throw new IOException("Could not open selected file");
+              byte[] buffer = new byte[8192];
+              int n;
+              while ((n = in.read(buffer)) != -1) {
+                if (out.size() + n > (4 << 20))
+                  throw new IOException("Selected file exceeds the size limit");
+                out.write(buffer, 0, n);
+              }
+              WorkState.identification =
+                  WorkState.engine.identifyDTBData(out.toByteArray(), I18n.code(app));
+              WorkState.message = "Ready";
+            }
+            return;
+          }
           File file = File.createTempFile("import-", extension, app.getFilesDir());
           boolean keep = false;
           try (InputStream in = app.getContentResolver().openInputStream(uri);
@@ -969,7 +993,64 @@ public final class MainActivity extends Activity {
         .show();
   }
 
+  private void showIdentification(String report) {
+    TextView text = new TextView(this);
+    text.setText(report);
+    text.setTextIsSelectable(true);
+    int pad = (int) (16 * getResources().getDisplayMetrics().density);
+    text.setPadding(pad, pad, pad, pad);
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(text);
+    new AlertDialog.Builder(this)
+        .setTitle(t("Identify a DTB"))
+        .setView(scroll)
+        .setNeutralButton(t("Copy"), (d, w) -> {
+          ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+          clipboard.setPrimaryClip(ClipData.newPlainText(t("Identify a DTB"), report));
+        })
+        .setPositiveButton(t("Close"), null)
+        .show();
+  }
+
   private void showConversion(JSONObject c) {
+    JSONArray matches = c.optJSONArray("matches");
+    if (matches == null || matches.length() == 0) {
+      showGeneratedConversion(c);
+      return;
+    }
+    JSONObject match = matches.optJSONObject(0);
+    String text = match.optString("kind").equals("exact")
+        ? t("This is the %s console, which andr36oid supports directly", match.optString("name"))
+        : t("Close hardware match: %s (%d/100).", match.optString("name"), match.optInt("score"));
+    if (!match.optString("kind").equals("exact")) {
+      text += "\n\n" + (match.optBoolean("cosmetic")
+          ? t("Only cosmetic differences. We recommend the shipped profile.")
+          : t("Hardware differs or some details are unknown. Review the differences before choosing."));
+    }
+    if (!c.optString("refusal").isEmpty()) text += "\n\n" + c.optString("refusal");
+    JSONArray differences = match.optJSONArray("differences");
+    if (differences != null)
+      for (int n = 0; n < differences.length(); n++) text += "\n• " + differences.optString(n);
+    AlertDialog matchDialog = new AlertDialog.Builder(this)
+        .setTitle(t("Your console’s own DTB"))
+        .setMessage(text)
+        .setNegativeButton(t("Cancel"), null)
+        .setNeutralButton(t("Convert anyway…"), (d, w) -> showGeneratedConversion(c))
+        .setPositiveButton(t("Use shipped profile"), (d, w) -> {
+          WorkState.custom = "";
+          WorkState.customAccepted = false;
+          WorkState.convertDTB = false;
+          WorkState.profile = match.optString("id");
+          if (!WorkState.conversionPath.isEmpty()) new File(WorkState.conversionPath).delete();
+          WorkState.conversionPath = "";
+          WorkState.revision++;
+        })
+        .show();
+    if (!c.optBoolean("can_convert", true))
+      matchDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setEnabled(false);
+  }
+
+  private void showGeneratedConversion(JSONObject c) {
     String profileName = c.optString("profile");
     JSONArray ps = WorkState.image == null ? null : WorkState.image.optJSONArray("profiles");
     if (ps != null)
@@ -1004,7 +1085,7 @@ public final class MainActivity extends Activity {
                 new AlertDialog.Builder(this)
                     .setTitle(t("Full report"))
                     .setMessage(c.optString("report"))
-                    .setPositiveButton(t("OK"), (d2, w2) -> showConversion(c))
+                    .setPositiveButton(t("OK"), (d2, w2) -> showGeneratedConversion(c))
                     .show())
         .setNegativeButton(t("Cancel"), null)
         .setPositiveButton(

@@ -128,7 +128,7 @@ func TestMatchIgnoresPhandleNumbers(t *testing.T) {
 		t.Fatal(e)
 	}
 	// Change every allocated phandle and every reference property in this real tree.
-	refs := map[string]bool{"phandle": true, "linux,phandle": true, "gpios": true, "reset-gpios": true, "enable-gpios": true, "gpio": true, "amux-a-gpios": true, "amux-b-gpios": true, "amux-en-gpios": true, "io-channels": true, "interrupt-parent": true, "sound-dai": true, "pwms": true, "native-mode": true, "simple-audio-card,hp-det-gpio": true, "spk-ctl-gpios": true, "dc_det_gpio": true, "rumble-gpios": true}
+	refs := map[string]bool{"phandle": true, "linux,phandle": true, "gpios": true, "reset-gpios": true, "enable-gpios": true, "gpio": true, "amux-a-gpios": true, "amux-b-gpios": true, "amux-en-gpios": true, "io-channels": true, "interrupt-parent": true, "sound-dai": true, "pwms": true, "native-mode": true, "simple-audio-card,hp-det-gpio": true, "spk-ctl-gpios": true, "pinctrl-0": true, "dc_det_gpio": true, "rumble-gpios": true}
 	tr.Walk(func(n *Node) {
 		for _, p := range n.Props {
 			if refs[p.Name] || strings.HasSuffix(p.Name, "-supply") {
@@ -240,5 +240,51 @@ func TestDescribeRealHardware(t *testing.T) {
 				t.Fatalf("missing board facts: %+v", d)
 			}
 		})
+	}
+}
+
+func TestDescribeTimingRanges(t *testing.T) {
+	tr, _ := Parse(bases.EE)
+	original, e := Describe(tr.Bytes())
+	if e != nil {
+		t.Fatal(e)
+	}
+	timing, e := (&conv{}).nativeTiming(tr)
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, p := range timingProps {
+		if v, ok := timing.U32(p); ok {
+			timing.SetCells(p, v, v, v)
+		}
+	}
+	d, e := Describe(tr.Bytes())
+	if e != nil {
+		t.Fatal(e)
+	}
+	if d.Width != original.Width || d.Height != original.Height || d.Refresh != original.Refresh {
+		t.Fatalf("range timing lost geometry: %+v", d)
+	}
+	if m := Compare(d, original); m == nil || m.Kind != "exact" {
+		t.Fatalf("equivalent timing ranges changed match: %+v", m)
+	}
+}
+
+func TestPanelWaitPositionIsFunctional(t *testing.T) {
+	tr, _ := Parse(bases.EE)
+	panel := tr.Node(pathPanel)
+	panel.Set("panel-init-sequence", []byte{0x15, 10, 2, 0xaa, 1, 0x15, 0, 2, 0xbb, 2})
+	a, e := Describe(tr.Bytes())
+	if e != nil {
+		t.Fatal(e)
+	}
+	panel.Set("panel-init-sequence", []byte{0x15, 0, 2, 0xaa, 1, 0x15, 10, 2, 0xbb, 2})
+	b, e := Describe(tr.Bytes())
+	if e != nil {
+		t.Fatal(e)
+	}
+	m := Compare(a, b)
+	if m == nil || m.Kind != "close" || m.Cosmetic {
+		t.Fatalf("moving a wait changed no hardware facts: %+v", m)
 	}
 }

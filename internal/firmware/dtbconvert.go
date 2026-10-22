@@ -33,6 +33,7 @@ type Conversion struct {
 	Profile string          // device profile of the board family, e.g. "Experimental/EE-G80-Panel8"
 	Input   []byte          // the user's original file
 	Matches []dtbconv.Match // hardware matches in the selected release
+	Refusal string          // conversion is unavailable, but a shipped profile can still be chosen
 }
 
 func readCustom(custom string) ([]byte, error) {
@@ -102,24 +103,36 @@ func imageBases(fs filesystem.FileSystem, im *Image) dtbconv.Bases {
 }
 
 func convertWith(fs filesystem.FileSystem, im *Image, input []byte) (*Conversion, error) {
+	return conversionWith(fs, im, input, false)
+}
+
+func conversionWith(fs filesystem.FileSystem, im *Image, input []byte, preview bool) (*Conversion, error) {
 	id, r, e := identifyWith(fs, im, input)
 	if e != nil {
 		return nil, e
 	}
+	refusal := ""
 	if r == nil {
-		_, e = dtbconv.Convert(input, imageBases(fs, im))
-		return nil, e
+		if !preview || len(id.Matches) == 0 || strings.HasPrefix(id.Description.Firmware, "Mainline Linux") {
+			_, e = dtbconv.Convert(input, imageBases(fs, im))
+			return nil, e
+		}
+		refusal = id.ConversionReason
+		d := id.Description
+		r = &dtbconv.Result{Model: d.Model, Width: d.Width, Height: d.Height}
 	}
-	c := &Conversion{Result: r, Input: input, Matches: id.Matches}
+	c := &Conversion{Result: r, Input: input, Matches: id.Matches, Refusal: refusal}
 	if p := findProfile(im, dtbconv.BaseProfiles[r.Family]); p != nil {
 		c.Profile = p.ID
 	}
-
+	if refusal != "" {
+		c.Profile = id.Matches[0].ID
+	}
 	return c, nil
 }
 
-// ConvertCustom converts the user's console DTB against the image, without
-// writing anything. The UI shows the result before the write starts.
+// ConvertCustom previews conversion and profile choices without writing. A
+// refused conversion can still offer a matching profile (Refusal explains why).
 func ConvertCustom(im *Image, custom string) (*Conversion, error) {
 	input, e := readCustom(custom)
 	if e != nil {
@@ -134,7 +147,7 @@ func ConvertCustom(im *Image, custom string) (*Conversion, error) {
 	if e != nil {
 		return nil, e
 	}
-	return convertWith(fs, im, input)
+	return conversionWith(fs, im, input, true)
 }
 
 // writeConversion writes the boot logo DTBs and the backup folder after the
@@ -196,6 +209,10 @@ func (c *Conversion) Report() string {
 		}
 	}
 	b.WriteString("\n")
-	b.WriteString(c.Result.Report())
+	if c.Refusal != "" {
+		b.WriteString("Conversion unavailable: " + c.Refusal + "\n")
+	} else {
+		b.WriteString(c.Result.Report())
+	}
 	return b.String()
 }

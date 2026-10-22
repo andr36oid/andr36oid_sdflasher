@@ -206,6 +206,7 @@ func (s *screen) pagesFor(advanced fyne.CanvasObject) []*fyne.Container {
 			wrapped(s.t("Download a release, or choose an image file you already have. Only Treble images can be installed.")),
 			container.NewGridWithColumns(2, s.online, s.local),
 			s.releaseLabel, s.progress,
+			widget.NewButton(s.t("Identify a DTB"), s.chooseIdentifyDTB),
 		),
 		container.NewVBox(
 			heading(s.t("Choose the microSD card")),
@@ -222,6 +223,7 @@ func (s *screen) pagesFor(advanced fyne.CanvasObject) []*fyne.Container {
 			heading(s.t("DTB")),
 			s.customLabel,
 			own,
+			widget.NewButton(s.t("Identify a DTB"), s.chooseIdentifyDTB),
 			advanced,
 		),
 		container.NewVBox(

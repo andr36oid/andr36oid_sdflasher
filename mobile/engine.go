@@ -374,14 +374,16 @@ func StorageLayout(size int64, wantGiB int) string {
 }
 
 type conversion struct {
-	Matches  []dtbconv.Match `json:"matches"`
-	Family   string          `json:"family"`
-	Profile  string          `json:"profile"`
-	Model    string          `json:"model"`
-	Width    uint32          `json:"width"`
-	Height   uint32          `json:"height"`
-	Warnings []string        `json:"warnings"`
-	Report   string          `json:"report"`
+	CanConvert bool            `json:"can_convert"`
+	Refusal    string          `json:"refusal,omitempty"`
+	Matches    []dtbconv.Match `json:"matches"`
+	Family     string          `json:"family"`
+	Profile    string          `json:"profile"`
+	Model      string          `json:"model"`
+	Width      uint32          `json:"width"`
+	Height     uint32          `json:"height"`
+	Warnings   []string        `json:"warnings"`
+	Report     string          `json:"report"`
 }
 
 // ConvertDTB checks the console's own (ArkOS, dArkOS or stock EmuELEC) DTB
@@ -397,7 +399,7 @@ func (s *Session) ConvertDTB(path string) (string, error) {
 	if e != nil {
 		return "", e
 	}
-	return encode(conversion{Matches: c.Matches, Family: c.Family.Label(), Profile: c.Profile, Model: c.Model, Width: c.Width, Height: c.Height, Warnings: append([]string{}, c.Warnings...), Report: c.Report()})
+	return encode(conversion{CanConvert: c.Refusal == "", Refusal: c.Refusal, Matches: c.Matches, Family: c.Family.Label(), Profile: c.Profile, Model: c.Model, Width: c.Width, Height: c.Height, Warnings: append([]string{}, c.Warnings...), Report: c.Report()})
 }
 
 // TooOldImage is the build date (2006-01-02) of an image file name from before

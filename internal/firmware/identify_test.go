@@ -174,3 +174,52 @@ func TestIdentifyReleaseProfiles(t *testing.T) {
 	}
 	t.Logf("%d release profiles", len(profiles))
 }
+
+func TestNoMatchStillConverts(t *testing.T) {
+	dir := t.TempDir()
+	im := fakeImage(t, dir)
+	input := arkosLike(t, dtbconv.EmbeddedBases().EE)
+	tr, e := dtbconv.Parse(input)
+	if e != nil {
+		t.Fatal(e)
+	}
+	panel := tr.Node("/dsi@ff450000/panel@0")
+	init, _ := panel.Get("panel-init-sequence")
+	changed := append([]byte(nil), init...)
+	changed[len(changed)-1] ^= 0x80
+	panel.Set("panel-init-sequence", changed)
+	custom := filepath.Join(dir, "different-panel.dtb")
+	if e := os.WriteFile(custom, tr.Bytes(), 0600); e != nil {
+		t.Fatal(e)
+	}
+	c, e := ConvertCustom(im, custom)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(c.Matches) != 0 || len(c.Kernel) == 0 || len(c.UBoot) == 0 || !strings.Contains(c.Report(), "No matching profile") {
+		t.Fatalf("no-match conversion %+v", c)
+	}
+}
+
+func TestAlreadyAndroidCanChooseItsProfile(t *testing.T) {
+	dir := t.TempDir()
+	im := fakeImage(t, dir)
+	custom := filepath.Join(dir, "android.dtb")
+	if e := os.WriteFile(custom, dtbconv.EmbeddedBases().EE, 0600); e != nil {
+		t.Fatal(e)
+	}
+	c, e := ConvertCustom(im, custom)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if len(c.Matches) != 1 || c.Matches[0].Kind != "exact" || c.Refusal == "" || len(c.Kernel) != 0 || c.Profile != "Experimental/EE-G80-Panel8" {
+		t.Fatalf("preview %+v", c)
+	}
+	if !strings.Contains(c.Report(), "Conversion unavailable") {
+		t.Fatal("missing refusal in report")
+	}
+	// Requesting an actual conversion must retain the original refusal.
+	if _, e = PrepareBoot(im, c.Profile, false, false, custom, dir, BootOptions{ConvertDTB: true}); e == nil || !dtbconv.IsRefusal(e) {
+		t.Fatalf("converted an Android DTB: %v", e)
+	}
+}

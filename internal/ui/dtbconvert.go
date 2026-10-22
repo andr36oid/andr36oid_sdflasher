@@ -79,6 +79,53 @@ func (s *screen) previewConversion(p string) {
 }
 
 func (s *screen) showConversion(p string, c *firmware.Conversion) {
+	if len(c.Matches) == 0 {
+		s.showGeneratedConversion(p, c)
+		return
+	}
+	m := c.Matches[0]
+	message := s.t("Close hardware match: %s (%d/100).", m.Name, m.Score)
+	if m.Kind == "exact" {
+		message = s.t("This is the %s console, which andr36oid supports directly", m.Name)
+	} else if m.Cosmetic {
+		message += "\n\n" + s.t("Only cosmetic differences. We recommend the shipped profile.")
+	} else {
+		message += "\n\n" + s.t("Hardware differs or some details are unknown. Review the differences before choosing.")
+	}
+	if len(m.Differences) > 0 {
+		message += "\n\n" + strings.Join(m.Differences, "\n")
+	}
+	if c.Refusal != "" {
+		message += "\n\n" + c.Refusal
+	}
+	text := wrapped(message)
+	scroll := container.NewVScroll(text)
+	scroll.SetMinSize(fyne.NewSize(560, 280))
+	d := dialog.NewCustomWithoutButtons(s.t(ownDTBTitle), scroll, s.win)
+	cancel := widget.NewButton(s.t("Cancel"), d.Hide)
+	convert := widget.NewButton(s.t("Convert anyway…"), func() { d.Hide(); s.showGeneratedConversion(p, c) })
+	if c.Refusal != "" {
+		convert.Disable()
+	}
+	use := widget.NewButton(s.t("Use shipped profile"), func() {
+		d.Hide()
+		if s.selectProfile(m.ID) {
+			s.custom = ""
+			s.customAccepted = false
+			s.convert = false
+			s.customLabel.SetText(s.dtbText())
+			s.ready()
+		}
+	})
+	if m.Kind == "exact" || m.Cosmetic {
+		use.Importance = widget.HighImportance
+	}
+	d.SetButtons([]fyne.CanvasObject{cancel, convert, use})
+	d.Resize(fyne.NewSize(640, 460))
+	d.Show()
+}
+
+func (s *screen) showGeneratedConversion(p string, c *firmware.Conversion) {
 	profile := c.Profile
 	for _, x := range s.im.Profiles {
 		if x.ID == c.Profile {
@@ -116,4 +163,50 @@ func (s *screen) showConversion(p string, c *firmware.Conversion) {
 	}, s.win)
 	d.Resize(fyne.NewSize(640, 520))
 	d.Show()
+}
+
+// chooseIdentifyDTB is available before loading a release and never changes a
+// profile or custom-DTB selection.
+func (s *screen) chooseIdentifyDTB() {
+	if s.busy {
+		return
+	}
+	d := dialog.NewFileOpen(func(r fyne.URIReadCloser, e error) {
+		if e != nil {
+			s.showError(e)
+			return
+		}
+		if r == nil {
+			return
+		}
+		p := r.URI().Path()
+		r.Close()
+		im := s.im
+		s.setBusy(true)
+		go func() {
+			id, e := firmware.IdentifyCustom(im, p)
+			fyne.Do(func() {
+				s.setBusy(false)
+				if e != nil {
+					s.showError(e)
+					return
+				}
+				s.showIdentificationReport(id.Report(s.t))
+			})
+		}()
+	}, s.win)
+	d.SetFilter(storage.NewExtensionFileFilter([]string{".dtb"}))
+	d.Show()
+}
+
+func (s *screen) showIdentificationReport(report string) {
+	label := wrapped(report)
+	scroll := container.NewVScroll(label)
+	scroll.SetMinSize(fyne.NewSize(600, 420))
+	view := dialog.NewCustomWithoutButtons(s.t("Identify a DTB"), scroll, s.win)
+	copy := widget.NewButton(s.t("Copy"), func() { fyne.CurrentApp().Clipboard().SetContent(report) })
+	close := widget.NewButton(s.t("Close"), view.Hide)
+	view.SetButtons([]fyne.CanvasObject{copy, close})
+	view.Resize(fyne.NewSize(680, 540))
+	view.Show()
 }

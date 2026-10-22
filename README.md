@@ -23,3 +23,28 @@ To update to future releases of andr36oid, simply run the flash tool again.
 ## thx
 to the Fyne Framework project for Go for multiplatform GUI
 to EtchDroid for the logic to flash USB devices on unrooted phones
+
+## DTB matching and identification
+
+“Use my console’s own DTB file…” checks the selected release's profiles before
+asking you to use a conversion. An exact hardware match offers the shipped
+profile. A close match lists its differences; the profile is recommended only
+when those differences are cosmetic. You can still choose “Convert anyway…”.
+
+“Identify a DTB” is available on desktop and Android, including before choosing
+a release. It describes the file without changing your selection or writing to
+it. Choose a release to compare its profiles, and use “Copy” to share the report.
+Mainline ROCKNIX/AmberELEC files can be identified but cannot be converted.
+
+The desktop executable also accepts a read-only command (no card or desktop
+session needed):
+
+```
+andr36oid-sdflasher identify console.dtb
+andr36oid-sdflasher identify console.dtb --image release.img
+```
+
+The optional image must be an unpacked `.img`. Match scores express hardware
+similarity, not a probability or a guarantee that a console will boot. Firmware
+families are inferred from driver bindings; a DTB cannot prove its distribution
+or the physical presence of components disabled in its hardware description.

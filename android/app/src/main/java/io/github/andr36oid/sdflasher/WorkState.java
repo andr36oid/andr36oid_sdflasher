@@ -51,7 +51,7 @@ final class WorkState {
   // the preview the user still has to accept; conversionRefused its reason.
   static volatile boolean convertDTB = false;
   static volatile JSONObject conversion;
-  static volatile String conversionPath = "", conversionRefused = "";
+  static volatile String conversionPath = "", conversionRefused = "", identification = "";
   static volatile long revision = 0;
   static volatile int step = 0;
   static Work pending;

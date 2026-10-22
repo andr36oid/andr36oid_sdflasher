@@ -264,9 +264,11 @@ func Describe(input []byte) (*Description, error) {
 			put("Panel start-up commands", d.Init, false)
 			var waits []string
 			rest := init
+			command := 0
 			for len(rest) >= 3 && int(rest[2])+3 <= len(rest) {
+				command++
 				if rest[1] != 0 {
-					waits = append(waits, fmt.Sprintf("%d ms", rest[1]))
+					waits = append(waits, fmt.Sprintf("command %d: %d ms", command, rest[1]))
 				}
 				rest = rest[3+int(rest[2]):]
 			}
@@ -281,9 +283,21 @@ func Describe(input []byte) (*Description, error) {
 		gpios(panel, "enable-gpios", "Panel enable")
 		put("Panel power", supply(panel, "power-supply", 0), false)
 		if nt := panelTiming(t, panel); nt != nil {
-			get := func(p string) float64 { v, _ := nt.U32(p); return float64(v) }
-			d.Width, _ = nt.U32("hactive")
-			d.Height, _ = nt.U32("vactive")
+			value := func(p string) uint32 {
+				cs, ok := nt.Cells(p)
+				if !ok {
+					return 0
+				}
+				if len(cs) == 1 {
+					return cs[0]
+				}
+				if len(cs) == 3 {
+					return cs[1]
+				}
+				return 0
+			}
+			get := func(p string) float64 { return float64(value(p)) }
+			d.Width, d.Height = value("hactive"), value("vactive")
 			ht := get("hactive") + get("hfront-porch") + get("hsync-len") + get("hback-porch")
 			vt := get("vactive") + get("vfront-porch") + get("vsync-len") + get("vback-porch")
 			if ht > 0 && vt > 0 {
@@ -385,6 +399,26 @@ func Describe(input []byte) (*Description, error) {
 		if n.Compatible("pwm-backlight") {
 			gpios(n, "enable-gpios", "Backlight enable")
 			refs(n, "pwms", "Backlight PWM")
+			if pwm, ok := n.Cells("pwms"); ok && len(pwm) > 0 {
+				if controller := t.Phandle(pwm[0]); controller != nil {
+					if groups, ok := controller.Cells("pinctrl-0"); ok {
+						var pins []string
+						for _, ph := range groups {
+							group := t.Phandle(ph)
+							if group == nil {
+								continue
+							}
+							if entries, e := t.Pins(group); e == nil {
+								for _, p := range entries {
+									pins = append(pins, GPIO{Bank: p.Bank, Pin: p.Pin}.Name())
+								}
+							}
+						}
+						sort.Strings(pins)
+						put("Backlight PWM pins", strings.Join(pins, ", "), false)
+					}
+				}
+			}
 		}
 		if n.Compatible("gpio-leds") {
 			for _, ch := range n.Children {
