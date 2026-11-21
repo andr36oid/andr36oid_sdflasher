@@ -27,15 +27,13 @@ jobs:
         include:
           - {os: ubuntu-22.04, target: linux, arch: amd64}
           - {os: ubuntu-22.04-arm, target: linux, arch: arm64}
-          - {os: windows-2022, target: windows, arch: amd64, msystem: UCRT64, compiler: mingw-w64-ucrt-x86_64-gcc, cc: gcc}
-          - {os: windows-11-arm, target: windows, arch: arm64, msystem: CLANGARM64, compiler: mingw-w64-clang-aarch64-clang, cc: clang, experimental: true}
+          - {os: windows-2022, target: windows, arch: amd64, msystem: UCRT64, compiler: mingw-w64-ucrt-x86_64-gcc, sevenzip: mingw-w64-ucrt-x86_64-7zip, cc: gcc}
+          - {os: windows-11-arm, target: windows, arch: arm64, msystem: CLANGARM64, compiler: mingw-w64-clang-aarch64-clang, sevenzip: mingw-w64-clang-aarch64-7zip, cc: clang, experimental: true}
           - {os: macos-15-intel, target: macos, arch: amd64}
           - {os: macos-15, target: macos, arch: arm64}
     runs-on: ${{ matrix.os }}
-    # The experimental windows-11-arm (CLANGARM64) leg ships an old p7zip that cannot
-    # decode the ARM64-BCJ filter in the pinned Mesa archive, so fetch-mesa fails there.
-    # Keep that one leg non-blocking so the release still publishes; the amd64 Windows
-    # portable carries the no-GPU Mesa (opengl32.dll) launch fix.
+    # The Windows ARM64 toolchain remains experimental. Use native modern 7-Zip
+    # on both Windows legs; MSYS p7zip cannot decode Mesa's ARM64 filter.
     continue-on-error: ${{ matrix.experimental || false }}
     steps:
       - uses: actions/checkout@v4
@@ -60,7 +58,7 @@ jobs:
           msystem: ${{ matrix.msystem }}
           update: true
           path-type: inherit
-          install: ${{ matrix.compiler }} python zip p7zip
+          install: ${{ matrix.compiler }} ${{ matrix.sevenzip }} python zip
       - name: Build Unix
         if: matrix.target != 'windows'
         shell: bash

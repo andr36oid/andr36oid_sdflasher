@@ -13,7 +13,9 @@ Usage: python3 -I scripts/fetch-mesa.py --arch amd64 --out build
 import argparse
 import hashlib
 import json
+import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -32,12 +34,33 @@ def sha256(path):
     return h.hexdigest()
 
 
-def seven_zip():
-    for name in ['7z', '7za', '7zr', '7zz']:
-        p = shutil.which(name)
-        if p:
+def seven_zip(arch):
+    rejected = []
+    # Prefer upstream 7-Zip over old p7zip installations elsewhere on PATH.
+    candidates = []
+    for name in ['7zz', '7z', '7za', '7zr']:
+        # Check later PATH entries too: MSYS /usr/bin/7z can shadow native 7z.
+        for directory in os.get_exec_path():
+            p = shutil.which(name, path=directory)
+            if p and p not in candidates:
+                candidates.append(p)
+    for p in candidates:
+        if arch != 'arm64':
             return p
-    sys.exit('fetch-mesa: 7-Zip (7z) is required to extract the Mesa archive')
+        try:
+            info = subprocess.run([p, 'i'], check=True, capture_output=True,
+                                  text=True, errors='replace', timeout=15).stdout
+            # Decoder flag D in the codec table, not an ARM64 host banner.
+            if re.search(r'^\s*\d+\s+[A-Z]*D[A-Z]*\s+[0-9A-Fa-f]+\s+ARM64\s*$', info, re.M):
+                return p
+        except (OSError, subprocess.SubprocessError):
+            pass
+        rejected.append(p)
+    if arch == 'arm64':
+        sys.exit('fetch-mesa: a modern 7-Zip with the ARM64 decoder is required; '
+                 'install mingw-w64-clang-aarch64-7zip in MSYS2 '
+                 '(old p7zip cannot decode this archive). Checked: ' + ', '.join(rejected))
+    sys.exit('fetch-mesa: 7-Zip (7zz or 7z) is required to extract the Mesa archive')
 
 
 def download(url, dest):
@@ -76,7 +99,9 @@ def main():
             sys.exit('fetch-mesa: archive sha256 mismatch\n  expected %s\n  got      %s' % (entry['archive_sha256'], got))
         extract = tmp / 'extract'
         extract.mkdir()
-        subprocess.run([seven_zip(), 'e', '-y', '-o' + str(extract), str(archive), entry['member']],
+        extractor = seven_zip(a.arch)
+        print('fetch-mesa: extracting with', extractor)
+        subprocess.run([extractor, 'e', '-y', '-o' + str(extract), str(archive), entry['member']],
                        check=True, stdout=subprocess.DEVNULL, cwd=str(ROOT))
         dll = extract / entry['member']
         if not dll.is_file():
