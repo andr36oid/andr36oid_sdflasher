@@ -38,7 +38,7 @@ def seven_zip(arch):
     rejected = []
     # Prefer upstream 7-Zip over old p7zip installations elsewhere on PATH.
     candidates = []
-    for name in ['7zz', '7z', '7za', '7zr']:
+    for name in ['7zz', '7zz.exe', '7z', '7z.exe', '7za', '7za.exe', '7zr', '7zr.exe']:
         # Check later PATH entries too: MSYS /usr/bin/7z can shadow native 7z.
         for directory in os.get_exec_path():
             p = shutil.which(name, path=directory)
