@@ -178,7 +178,7 @@
   "This is the right disk. Write to it.": "Este es el disco correcto. Escribir en él.",
   "Treble installation": "Instalación Treble",
   "Try again": "Reintentar",
-  "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.": "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.",
+  "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.": "Prueba primero la imagen recomendada. También puedes probar la misma versión con el kernel 5.10 y el otro controlador gráfico (OpenGL ES o Vulkan). Tus apps, partidas y juegos se conservan al elegir Actualizar.",
   "USB access uses libaums and libusb, the same USB stack used by EtchDroid.": "El acceso USB usa libaums y libusb, la misma pila USB que EtchDroid.",
   "USB permission was denied.": "Se denegó el permiso USB.",
   "Unchecked: choose below how much of the card Android gets. The rest becomes a games partition readable on your computer. Updates keep the existing arrangement.": "Sin marcar: elige abajo cuánto de la tarjeta recibe Android. El resto se convierte en una partición de juegos legible en el ordenador. Las actualizaciones mantienen la distribución actual.",
@@ -619,7 +619,7 @@
   "Move the image to a folder with a short path, then choose Try again and choose the file once more.": "Move the image to a folder with a short path, then choose Try again and choose the file once more.",
   "It has no andr36oid partition table. It may be new, or hold another system or other files.": "It has no andr36oid partition table. It may be new, or hold another system or other files.",
   "Stop downloading the game system?": "Stop downloading the game system?",
-  "Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.": "Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.",
+  "Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.": "Deja la tarjeta en el lector y elige Reintentar. El flasher vuelve a comprobar la tarjeta antes de grabarla de nuevo desde el principio.",
   "Wait as long as GitHub asks, or connect this computer to a different network, then choose Try again.": "Wait as long as GitHub asks, or connect this computer to a different network, then choose Try again.",
   "The card you chose (%s) is no longer there, or another card is in its place. Nothing was written to it. Put it in again and choose it, or choose another card.": "The card you chose (%s) is no longer there, or another card is in its place. Nothing was written to it. Put it in again and choose it, or choose another card.",
   "A backup is being saved": "A backup is being saved",
@@ -687,7 +687,7 @@
   "The card is written and checked. Only ejecting it did not work.": "The card is written and checked. Only ejecting it did not work.",
   "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.": "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.",
   "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.": "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.",
-  "The flasher stopped unexpectedly": "The flasher stopped unexpectedly",
-  "This is a fault in the flasher. Please send us the file %s.": "This is a fault in the flasher. Please send us the file %s.",
-  "This reader reports a fixed disk. Check that this is your SD card.": "This reader reports a fixed disk. Check that this is your SD card."
+  "The flasher stopped unexpectedly": "El flasher se detuvo de forma inesperada",
+  "This is a fault in the flasher. Please send us the file %s.": "Es un fallo del flasher. Envíanos el archivo %s, por favor.",
+  "This reader reports a fixed disk. Check that this is your SD card.": "Este lector se identifica como disco fijo. Comprueba que sea tu tarjeta SD."
 }

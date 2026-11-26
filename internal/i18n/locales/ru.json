@@ -178,7 +178,7 @@
   "This is the right disk. Write to it.": "Это нужный диск. Записать на него.",
   "Treble installation": "Установка Treble",
   "Try again": "Повторить",
-  "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.": "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.",
+  "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.": "Сначала попробуйте рекомендуемый образ. Можно также попробовать тот же выпуск с ядром 5.10 и другим графическим драйвером (OpenGL ES или Vulkan). При выборе обновления приложения, сохранения и игры останутся.",
   "USB access uses libaums and libusb, the same USB stack used by EtchDroid.": "Для доступа к USB используются libaums и libusb - тот же USB-стек, что и в EtchDroid.",
   "USB permission was denied.": "Доступ к USB не разрешён.",
   "Unchecked: choose below how much of the card Android gets. The rest becomes a games partition readable on your computer. Updates keep the existing arrangement.": "Если снять галочку, ниже можно выбрать, сколько места на карте получит Android. Остальное станет разделом с играми, который читается на компьютере. При обновлении разметка не меняется.",
@@ -619,7 +619,7 @@
   "Move the image to a folder with a short path, then choose Try again and choose the file once more.": "Move the image to a folder with a short path, then choose Try again and choose the file once more.",
   "It has no andr36oid partition table. It may be new, or hold another system or other files.": "It has no andr36oid partition table. It may be new, or hold another system or other files.",
   "Stop downloading the game system?": "Stop downloading the game system?",
-  "Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.": "Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.",
+  "Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.": "Оставьте карту в картридере и выберите «Повторить». Флешер ещё раз проверит карту, прежде чем записать её заново с начала.",
   "Wait as long as GitHub asks, or connect this computer to a different network, then choose Try again.": "Wait as long as GitHub asks, or connect this computer to a different network, then choose Try again.",
   "The card you chose (%s) is no longer there, or another card is in its place. Nothing was written to it. Put it in again and choose it, or choose another card.": "The card you chose (%s) is no longer there, or another card is in its place. Nothing was written to it. Put it in again and choose it, or choose another card.",
   "A backup is being saved": "A backup is being saved",
@@ -687,7 +687,7 @@
   "The card is written and checked. Only ejecting it did not work.": "The card is written and checked. Only ejecting it did not work.",
   "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.": "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.",
   "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.": "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.",
-  "The flasher stopped unexpectedly": "The flasher stopped unexpectedly",
-  "This is a fault in the flasher. Please send us the file %s.": "This is a fault in the flasher. Please send us the file %s.",
-  "This reader reports a fixed disk. Check that this is your SD card.": "This reader reports a fixed disk. Check that this is your SD card."
+  "The flasher stopped unexpectedly": "Флешер неожиданно остановился",
+  "This is a fault in the flasher. Please send us the file %s.": "Это ошибка во флешере. Пожалуйста, пришлите нам файл %s.",
+  "This reader reports a fixed disk. Check that this is your SD card.": "Этот картридер определяется как несъёмный диск. Убедитесь, что это ваша SD-карта."
 }
