@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a Windows portable zip before it is published.
 
-Fails unless the zip holds the flasher, the helper, the pinned Mesa llvmpipe
+Fails unless the zip holds the flasher, its console companion, the helper, the pinned Mesa llvmpipe
 opengl32.dll (hash and size from third_party/mesa/manifest.json) and the Mesa
 and LLVM licence notices. Prints the member listing so the build log shows
 what shipped.
@@ -12,6 +12,7 @@ import hashlib
 import json
 import pathlib
 import sys
+import struct
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -29,9 +30,21 @@ def main():
         print('%s:' % zip_path)
         for info in z.infolist():
             print('  %10d  %s' % (info.file_size, info.filename))
-        for required in ['andr36oid-sdflasher.exe', 'andr36oid-sdflasher-helper.exe', entry['member']]:
+        for required in ['andr36oid-sdflasher.exe', 'andr36oid-sdflasher-cli.exe', 'andr36oid-sdflasher-helper.exe', entry['member']]:
             if required not in names:
                 problems.append('missing ' + required)
+        for exe, subsystem in [('andr36oid-sdflasher.exe', 2), ('andr36oid-sdflasher-cli.exe', 3), ('andr36oid-sdflasher-helper.exe', 3)]:
+            if exe not in names:
+                continue
+            data = z.read(exe)
+            try:
+                pe = struct.unpack_from('<I', data, 0x3c)[0]
+                machine = struct.unpack_from('<H', data, pe + 4)[0]
+                mode = struct.unpack_from('<H', data, pe + 24 + 68)[0]
+                if data[pe:pe + 4] != b'PE\0\0' or machine != {'amd64': 0x8664, 'arm64': 0xaa64}[arch] or mode != subsystem:
+                    problems.append(exe + ' has the wrong architecture or subsystem')
+            except struct.error:
+                problems.append(exe + ' has an invalid PE header')
         for lic in manifest['license_files']:
             if 'licenses/' + lic not in names:
                 problems.append('missing licenses/' + lic)

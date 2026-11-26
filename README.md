@@ -37,12 +37,12 @@ The Windows zip ships `opengl32.dll`, Mesa's llvmpipe software renderer, beside 
 ## text mode (no graphics needed at all)
 There is a full text-mode flasher that needs no GPU, no graphics driver and no OpenGL. It is the same program: it drives the same verified-write code as the window, with prompts instead of buttons. It is useful on a bare Windows install, in a VM, over Remote Desktop, or on a plain SSH session on Linux and macOS.
 
-You never have to reach for it by hand. If the window cannot open, the flasher explains why in plain language and continues in text mode automatically. On the GUI build of Windows it attaches (or opens) a console first, so you see the prompts even though the app is a windowed program.
+You never have to reach for it by hand. If the window cannot open, the flasher explains why in plain language and continues in text mode automatically. A double-clicked Windows app opens a console for this. From Command Prompt or PowerShell, use the console companion below.
 
-To start text mode yourself, run the exe with `-cli` from Command Prompt or PowerShell:
+On Windows, start the console companion from Command Prompt or PowerShell. The shell waits for it and gives it keyboard input:
 
 ```
-andr36oid-sdflasher.exe -cli
+.\andr36oid-sdflasher-cli.exe
 ```
 
 On Linux and macOS it is the same flag: `./andr36oid-sdflasher -cli`. You can also set the environment variable `A36_UI=cli`.
@@ -55,7 +55,7 @@ Every job the window offers is reachable in text mode with `-action`:
 - `-action restore`: roll an interrupted update back from the `recovery.json` it left behind.
 - `-action list`: just print the drives the flasher sees, with the path to pass to `-drive`.
 
-Handy flags (see `andr36oid-sdflasher.exe -cli -h` for all): `-image <path>` or `-download` to pick the release; `-drive <path>` to preselect the card; `-profile <id or name>` to preselect the console; `-mode install|update`; `-no-roms` and `-userdata <GiB>` for the install storage layout; `-recovery <path>` for a restore; and `-y` to skip confirmations where it is safe (never for a non-removable disk). A non-removable disk always asks for its path to be typed, even with `-y`.
+Handy flags (see `andr36oid-sdflasher-cli.exe -h` for all): `-image <path>` or `-download` to pick the release; `-drive <path>` to preselect the card; `-profile <id or name>` to preselect the console; `-mode install|update`; `-no-roms` and `-userdata <GiB>` for the install storage layout; `-recovery <path>` for a restore; and `-y` to skip confirmations where it is safe (never for a non-removable disk). A non-removable disk always asks for its path to be typed, even with `-y`.
 
 Progress is printed as a percentage for the long steps (verify, download, write, readback). The write is verified by reading the card back, exactly as the window does.
 

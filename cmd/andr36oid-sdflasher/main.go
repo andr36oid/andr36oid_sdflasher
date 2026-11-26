@@ -13,6 +13,9 @@ import (
 	"github.com/andr36oid/andr36oid-sdflasher/internal/ui"
 )
 
+// consoleMode is set by the Windows console companion build.
+var consoleMode = "false"
+
 func main() {
 	args := os.Args[1:]
 	if err := crashlog.Start(); err != nil {
@@ -23,7 +26,7 @@ func main() {
 	// never touches Fyne/OpenGL, so it runs where the graphical interface can't
 	// start (issue_tracker#11 on Windows 11 without a usable OpenGL driver). The
 	// disk helper elevates per job on its own, so we don't ElevateAtStart here.
-	if cli.Requested(args) {
+	if consoleMode == "true" || cli.Requested(args) {
 		os.Exit(cli.Run(ui.Version, args))
 	}
 

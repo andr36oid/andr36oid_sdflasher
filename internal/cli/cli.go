@@ -189,7 +189,7 @@ func run(version string, args []string, intro func()) (code int) {
 		gameSystem    = fs.String("game-system", "", "dArkOS, dArkOSRE, dArkOSen or none: the game system put on a new card; prompted (default dArkOS) if omitted; with -y and no -game-system, none (install only)")
 	)
 	// -cli / --cli are consumed by Requested; accept and ignore them here.
-	fs.Bool("cli", false, "run in text mode (already handled)")
+	fs.Bool("cli", false, "run in text mode; on Windows use andr36oid-sdflasher-cli.exe")
 	if err := fs.Parse(stripCLIFlag(args)); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return 0
@@ -813,6 +813,9 @@ func ejectDrive(d platform.Drive) {
 }
 
 func exeName() string {
+	if runtime.GOOS == "windows" {
+		return "andr36oid-sdflasher-cli.exe"
+	}
 	name := filepath.Base(os.Args[0])
 	return strings.TrimSuffix(name, filepath.Ext(name))
 }
