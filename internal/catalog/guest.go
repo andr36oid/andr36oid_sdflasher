@@ -253,12 +253,19 @@ func (g *GuestRelease) bind(assets []Asset) error {
 func (g *GuestRelease) DownloadBytes() int64 { return g.Download.Size }
 
 // NeedBytes is the most DownloadGuest has on disk at once, while it unpacks: all
-// parts and the image (0 when the image is there from before).
+// parts and the image, less completed cached parts (0 when the image exists).
 func (g *GuestRelease) NeedBytes(dir string) int64 {
 	if st, e := os.Stat(filepath.Join(dir, g.Image.SHA256+"-"+g.Image.Name)); e == nil && st.Size() == g.Image.Size {
 		return 0
 	}
-	return g.Download.Size + g.Image.Size
+	need := g.Download.Size + g.Image.Size
+	for _, part := range g.Download.Parts {
+		p := filepath.Join(dir, part.SHA256+"-"+filepath.Base(part.Name))
+		if st, e := os.Stat(p); e == nil && st.Mode().IsRegular() && st.Size() == part.Size {
+			need -= part.Size
+		}
+	}
+	return need
 }
 
 // guestLookupTimeout bounds LatestGuest: the apps hold the write back while the
@@ -353,7 +360,7 @@ func fetchSmall(ctx context.Context, a Asset) ([]byte, error) {
 // against the manifest. An image already there from an earlier run is used again.
 // progress counts first the downloaded bytes ("download", of the download's size),
 // then the unpacked ones ("unpack", of the image's size).
-func DownloadGuest(ctx context.Context, g *GuestRelease, dir string, progress func(phase string, done, total int64)) (string, error) {
+func DownloadGuest(ctx context.Context, g *GuestRelease, dir string, progress func(phase string, done, total int64)) (path string, err error) {
 	final := filepath.Join(dir, g.Image.SHA256+"-"+g.Image.Name)
 	if st, e := os.Stat(final); e == nil && st.Size() == g.Image.Size {
 		return final, nil
@@ -367,6 +374,9 @@ func DownloadGuest(ctx context.Context, g *GuestRelease, dir string, progress fu
 	}
 	var parts []string
 	defer func() {
+		if err != nil {
+			return
+		} // Keep verified parts so a stopped or failed attempt can resume.
 		for _, p := range parts {
 			os.Remove(p)
 		}
