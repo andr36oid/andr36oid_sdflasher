@@ -458,9 +458,13 @@ func (s *screen) chooseImage() {
 	s.showFileDialog(d)
 }
 
-func (s *screen) loadImage(p string, origin ...string) {
+func (s *screen) loadImage(p string, origin ...catalog.Asset) {
+	name := p
+	if len(origin) > 0 {
+		name = origin[0].Name
+	}
 	// a build too old for this flasher: refused by its name, before it is unpacked
-	if date, old := firmware.TooOld(p); old {
+	if date, old := firmware.TooOld(name); old {
 		s.releaseLabel.SetText(s.t("Image rejected. Choose an andr36oid Treble release."))
 		s.info(s.t("This image is too old"), s.t("This image was built on %s. Builds from before 22 October 2026 don't work with this flasher. Download a current release instead.", date), s.win)
 		return
@@ -518,7 +522,7 @@ func (s *screen) loadImage(p string, origin ...string) {
 			}
 			s.releaseLabel.SetText("")
 			if len(origin) > 0 {
-				im.Source = origin[0]
+				im.Source = origin[0].URL
 			}
 			s.logf("image %s: %d profiles, build %s", im.Version, len(im.Profiles), im.BuildIdentity)
 			s.im = im
@@ -830,7 +834,7 @@ func (s *screen) download(a catalog.Asset) {
 				s.downloadFailed(a, e)
 				return
 			}
-			s.loadImage(p, a.URL)
+			s.loadImage(p, a)
 		})
 	}()
 }
