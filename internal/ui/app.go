@@ -446,8 +446,8 @@ func (s *screen) chooseImage() {
 		}
 		s.loadImage(p)
 	}, s.win)
-	// release images come packed: only .img.xz, .img.gz and .img.zip are listed
-	d.SetFilter(storage.NewExtensionFileFilter([]string{".xz", ".gz", ".zip"}))
+	// Both raw release images and their supported archives can be selected.
+	d.SetFilter(storage.NewExtensionFileFilter([]string{".img", ".xz", ".gz", ".zip"}))
 	directory, _ := os.Getwd()
 	if s.im != nil && s.im.Source != "" && filepath.IsAbs(s.im.Source) {
 		directory = filepath.Dir(s.im.Source)
