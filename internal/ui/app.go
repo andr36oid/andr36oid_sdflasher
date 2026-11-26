@@ -755,7 +755,7 @@ func (s *screen) releases() {
 			pick.SetSelectedIndex(0)
 		})
 		box.Add(more)
-		box.Add(wrapped(s.t("Try the recommended image first. If something does not work on your console, flash the same release with kernel 4.19: your apps, saves and games stay when you choose Update.")))
+		box.Add(wrapped(s.t("Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.")))
 	}
 	d := dialog.NewCustomConfirm(s.t("Download a release"), s.t("Download"), s.t("Cancel"), box, func(ok bool) {
 		if !ok {

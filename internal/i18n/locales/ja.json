@@ -178,7 +178,7 @@
   "This is the right disk. Write to it.": "これが正しいディスクです。ここに書き込みます。",
   "Treble installation": "Treble のインストール",
   "Try again": "もう一度試す",
-  "Try the recommended image first. If something does not work on your console, flash the same release with kernel 4.19: your apps, saves and games stay when you choose Update.": "まず推奨イメージを試してください。動作しない場合は同じリリースをカーネル 4.19 で書き込んでください。「更新」を選んでもアプリ、セーブ、ゲームは残ります。",
+  "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.": "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.",
   "USB access uses libaums and libusb, the same USB stack used by EtchDroid.": "USB アクセスには、EtchDroid と同じ USB スタックである libaums と libusb を使用しています。",
   "USB permission was denied.": "USB へのアクセスが許可されませんでした。",
   "Unchecked: choose below how much of the card Android gets. The rest becomes a games partition readable on your computer. Updates keep the existing arrangement.": "オフ: 下で、カードのうち Android に割り当てる容量を選択してください。残りは、コンピューターから読み取れるゲーム用パーティションになります。更新では、既存の構成が維持されます。",

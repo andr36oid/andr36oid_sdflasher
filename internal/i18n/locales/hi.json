@@ -178,7 +178,7 @@
   "This is the right disk. Write to it.": "यह सही डिस्क है। इसमें लिखें।",
   "Treble installation": "Treble इंस्टॉलेशन",
   "Try again": "दोबारा कोशिश करें",
-  "Try the recommended image first. If something does not work on your console, flash the same release with kernel 4.19: your apps, saves and games stay when you choose Update.": "पहले सुझाई गई इमेज आज़माएँ। अगर कंसोल पर कुछ काम न करे, तो उसी रिलीज़ को kernel 4.19 के साथ लिखें: Update चुनने पर आपके ऐप, सेव और गेम बने रहेंगे।",
+  "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.": "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.",
   "USB access uses libaums and libusb, the same USB stack used by EtchDroid.": "USB एक्सेस के लिए libaums और libusb उपयोग होते हैं, यही USB स्टैक EtchDroid में है।",
   "USB permission was denied.": "USB की अनुमति नहीं मिली।",
   "Unchecked: choose below how much of the card Android gets. The rest becomes a games partition readable on your computer. Updates keep the existing arrangement.": "चेकबॉक्स बंद हो तो: नीचे चुनें कि कार्ड में से Android को कितनी जगह मिले। बाकी जगह कंप्यूटर पर पढ़े जा सकने वाला गेम पार्टिशन बनेगी। अपडेट मौजूदा लेआउट बनाए रखता है।",

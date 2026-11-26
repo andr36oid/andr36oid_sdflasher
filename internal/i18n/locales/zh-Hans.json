@@ -178,7 +178,7 @@
   "This is the right disk. Write to it.": "已确认所选磁盘无误，可以写入。",
   "Treble installation": "Treble 安装",
   "Try again": "重试",
-  "Try the recommended image first. If something does not work on your console, flash the same release with kernel 4.19: your apps, saves and games stay when you choose Update.": "请先尝试推荐镜像。如果主机上有功能异常，请使用 4.19 内核刷写同一版本：选择更新时，应用、存档和游戏都会保留。",
+  "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.": "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.",
   "USB access uses libaums and libusb, the same USB stack used by EtchDroid.": "USB 访问使用 libaums 和 libusb，与 EtchDroid 使用相同的 USB 协议栈。",
   "USB permission was denied.": "USB 权限被拒绝。",
   "Unchecked: choose below how much of the card Android gets. The rest becomes a games partition readable on your computer. Updates keep the existing arrangement.": "不勾选：在下方选择存储卡中给 Android 的空间。其余空间将成为可在电脑上读取的游戏分区。更新会保留现有布局。",

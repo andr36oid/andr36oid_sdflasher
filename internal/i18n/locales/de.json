@@ -178,7 +178,7 @@
   "This is the right disk. Write to it.": "Das ist der richtige Datenträger. Darauf schreiben.",
   "Treble installation": "Treble-Installation",
   "Try again": "Erneut versuchen",
-  "Try the recommended image first. If something does not work on your console, flash the same release with kernel 4.19: your apps, saves and games stay when you choose Update.": "Versuche zuerst das empfohlene Image. Wenn etwas auf deiner Konsole nicht funktioniert, schreibe dasselbe Release mit Kernel 4.19: Deine Apps, Spielstände und Spiele bleiben bei Update erhalten.",
+  "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.": "Try the recommended image first. You can also try the same release with kernel 5.10 and the other graphics driver (OpenGL ES or Vulkan). Your apps, saves and games stay when you choose Update.",
   "USB access uses libaums and libusb, the same USB stack used by EtchDroid.": "Der USB-Zugriff nutzt libaums und libusb, denselben USB-Stack wie EtchDroid.",
   "USB permission was denied.": "USB-Zugriff wurde verweigert.",
   "Unchecked: choose below how much of the card Android gets. The rest becomes a games partition readable on your computer. Updates keep the existing arrangement.": "Nicht aktiviert: Wähle unten, wie viel von der Karte Android bekommt. Der Rest wird eine am Computer lesbare Spielepartition. Updates behalten die Aufteilung bei.",
