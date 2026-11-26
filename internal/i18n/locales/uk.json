@@ -620,7 +620,7 @@
   "Move the image to a folder with a short path, then choose Try again and choose the file once more.": "Move the image to a folder with a short path, then choose Try again and choose the file once more.",
   "It has no andr36oid partition table. It may be new, or hold another system or other files.": "It has no andr36oid partition table. It may be new, or hold another system or other files.",
   "Stop downloading the game system?": "Stop downloading the game system?",
-  "Keep the card in the reader and choose Try again: the card is written again from the start.": "Keep the card in the reader and choose Try again: the card is written again from the start.",
+  "Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.": "Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.",
   "Wait as long as GitHub asks, or connect this computer to a different network, then choose Try again.": "Wait as long as GitHub asks, or connect this computer to a different network, then choose Try again.",
   "The card you chose (%s) is no longer there, or another card is in its place. Nothing was written to it. Put it in again and choose it, or choose another card.": "The card you chose (%s) is no longer there, or another card is in its place. Nothing was written to it. Put it in again and choose it, or choose another card.",
   "A backup is being saved": "A backup is being saved",

@@ -504,7 +504,14 @@ func (s *screen) pickDrive(d platform.Drive) {
 	s.inspectDrive(d)
 }
 
-func (s *screen) inspectDrive(d platform.Drive) {
+func (s *screen) inspectDrive(d platform.Drive) { s.inspectDriveThen(d, nil) }
+
+var inspectCard = func(d platform.Drive) (jobs.Result, error) {
+	return jobs.Run(jobs.Request{Action: "inspect", Drive: d}, nil)
+}
+
+// inspectDriveThen only continues after a fresh card fingerprint is available.
+func (s *screen) inspectDriveThen(d platform.Drive, then func()) {
 	s.lostDrive = ""
 	s.drive = &d
 	s.card = nil
@@ -513,8 +520,8 @@ func (s *screen) inspectDrive(d platform.Drive) {
 	s.logf("inspecting %s", d.Path)
 	s.setBusy(true)
 	s.activity = actReadCard
-	go func() {
-		result, e := jobs.Run(jobs.Request{Action: "inspect", Drive: d}, nil)
+	background(func() {
+		result, e := inspectCard(d)
 		s.do(func() {
 			s.inspecting = false
 			if e != nil {
@@ -544,8 +551,11 @@ func (s *screen) inspectDrive(d platform.Drive) {
 			}
 			s.autoProfile()
 			s.setBusy(false)
+			if then != nil && s.card != nil {
+				then()
+			}
 		})
-	}()
+	})
 }
 
 // 4. Console: a search box and two groups, tested first.

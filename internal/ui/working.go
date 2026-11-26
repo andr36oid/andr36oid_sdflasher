@@ -824,7 +824,7 @@ func (s *screen) whatToDo(e error) string {
 	case is(jobs.ErrCacheFolder):
 		return s.t("Make that folder writable, or free up space on its disk, then choose Try again.")
 	case is(flash.ErrStoppedMidWrite):
-		return s.t("Keep the card in the reader and choose Try again: the card is written again from the start.")
+		return s.t("Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.")
 	case is(platform.ErrCardChanged):
 		return s.t("Put the card in again and choose Try again: it is chosen once more on the Card page, then you can write it.")
 	case is(catalog.ErrNotThere):
@@ -907,9 +907,22 @@ func (w *work) failedText(head, happened, state, todo string, e error, retry fun
 	s.setBusy(false)
 }
 
-// backToSetup leaves a finished or failed write. A new card has to be chosen
-// again unless the user goes back to the write page to try once more.
+// backToSetup never reuses a fingerprint from before a partial write or card
+// test. Keep the choices, but read the card again before returning to Write.
 func (s *screen) backToSetup(step int) {
+	if step == stepWrite && s.drive != nil && s.im != nil {
+		drive := *s.drive
+		s.busy = false
+		s.inSteps = true
+		s.step = stepCard
+		s.show(s.pages[stepCard])
+		s.inspectDriveThen(drive, func() { s.returnToSetup(stepWrite) })
+		return
+	}
+	s.returnToSetup(step)
+}
+
+func (s *screen) returnToSetup(step int) {
 	s.busy = false
 	if step <= stepCard {
 		s.card, s.drive = nil, nil

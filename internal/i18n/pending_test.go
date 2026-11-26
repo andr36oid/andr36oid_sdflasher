@@ -171,7 +171,7 @@ var awaitingTranslation = map[string]bool{
 	"Move the image to a folder with a short path, then choose Try again and choose the file once more.":                                         true,
 	"It has no andr36oid partition table. It may be new, or hold another system or other files.":                                                 true,
 	"Stop downloading the game system?": true,
-	"Keep the card in the reader and choose Try again: the card is written again from the start.":                                                                    true,
+	"Keep the card in the reader and choose Try again. The flasher checks the card again before it is written again from the start.":                                                                    true,
 	"Wait as long as GitHub asks, or connect this computer to a different network, then choose Try again.":                                                           true,
 	"The card you chose (%s) is no longer there, or another card is in its place. Nothing was written to it. Put it in again and choose it, or choose another card.": true,
 	"A backup is being saved": true,
