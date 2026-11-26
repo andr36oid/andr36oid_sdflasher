@@ -177,7 +177,7 @@ func run(version string, args []string, intro func()) (code int) {
 		loaderFile    = fs.String("bootloader-file", "", "local Rockchip uboot.img; checked before writing")
 		action        = fs.String("action", "", `what to do: "flash" (default), "hotfix", "kernel", "bootloader", "dtbs", "restore" or "list"`)
 		imagePath     = fs.String("image", "", "path to a release image (.img, .img.xz, .img.gz or .img.zip); flash action")
-		download      = fs.Bool("download", false, "download the release image from GitHub instead of a local file; flash action")
+		download      = fs.Bool("download", false, "download a release from GitHub; -y uses the newest recommended image without the release menu")
 		all           = fs.Bool("all", false, "also list fixed disks (advanced, dangerous)")
 		modeFlag      = fs.String("mode", "", "install or update; prompted if omitted (flash action)")
 		drive         = fs.String("drive", "", "target drive path to preselect, as shown by -action list (skips the drive menu)")
@@ -310,7 +310,7 @@ func runFlash(o opts) int {
 	section(1, "Release")
 	path := o.imagePath
 	if path == "" && o.download {
-		p, err := downloadRelease(o.in, o.cache)
+		p, err := downloadRelease(o.in, o.cache, o.assumeYes)
 		if err != nil {
 			printFailure("", err)
 			return 1
@@ -320,7 +320,7 @@ func runFlash(o opts) int {
 	if path == "" {
 		path = strings.Trim(strings.TrimSpace(prompt(o.in, "Path to the release image (.img, .img.xz, .img.gz or .img.zip), or Enter to download one: ")), "\"'")
 		if path == "" {
-			p, err := downloadRelease(o.in, o.cache)
+			p, err := downloadRelease(o.in, o.cache, o.assumeYes)
 			if err != nil {
 				printFailure("", err)
 				return 1
@@ -722,7 +722,7 @@ func runRestore(o opts) int {
 // downloads it into the cache (verified by size and digest by the catalogue),
 // and returns its local path. It is the headless twin of the window's
 // "Download a release..." button.
-func downloadRelease(in *bufio.Reader, cache string) (string, error) {
+func downloadRelease(in *bufio.Reader, cache string, assumeYes bool) (string, error) {
 	ctx := context.Background()
 	fmt.Println("Checking GitHub releases...")
 	assets, err := catalog.List(ctx)
@@ -736,7 +736,15 @@ func downloadRelease(in *bufio.Reader, cache string) (string, error) {
 	for i, a := range assets {
 		fmt.Printf("  [%d] %s  %s  (%s)\n", i+1, a.Release, a.Name, humanSize(a.Size))
 	}
-	a := assets[chooseIndex(in, "Choose a release image to download", len(assets))]
+	a := assets[0]
+	if assumeYes {
+		first, _ := catalog.Split(assets)
+		if len(first) > 0 {
+			a = first[0]
+		}
+	} else {
+		a = assets[chooseIndex(in, "Choose a release image to download", len(assets))]
+	}
 	fmt.Printf("Downloading %s ...\n", a.Name)
 	p, err := catalog.Download(ctx, a, cache, barProgress("download"))
 	fmt.Println()

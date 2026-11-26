@@ -57,6 +57,8 @@ Every job the window offers is reachable in text mode with `-action`:
 
 Handy flags (see `andr36oid-sdflasher-cli.exe -h` for all): `-image <path>` or `-download` to pick the release; `-drive <path>` to preselect the card; `-profile <id or name>` to preselect the console; `-mode install|update`; `-no-roms` and `-userdata <GiB>` for the install storage layout; `-recovery <path>` for a restore; and `-y` to skip confirmations where it is safe (never for a non-removable disk). A non-removable disk always asks for its path to be typed, even with `-y`.
 
+With `-download -y`, the newest recommended image is selected without the release menu. Supply `-drive`, `-profile` and `-mode` too to avoid their selection menus. The extra confirmation for a fixed disk still applies.
+
 Progress is printed as a percentage for the long steps (verify, download, write, readback). The write is verified by reading the card back, exactly as the window does.
 
 ## thx
