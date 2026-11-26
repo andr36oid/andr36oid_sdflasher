@@ -139,7 +139,7 @@ var awaitingTranslation = map[string]bool{
 	"bug fixes for this release (%d)":                             true,
 	"less than a minute left":                                     true,
 	"newest":                                                      true,
-	"not a card":                                                  true,
+	"This reader reports a fixed disk. Check that this is your SD card.":                                                  true,
 	"your data, not touched":                                      true,
 	"%s to download":                                              true,
 	"%s (%s download)":                                            true,

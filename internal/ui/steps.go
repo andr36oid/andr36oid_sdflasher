@@ -176,6 +176,7 @@ func (s *screen) showStep(step int) {
 	case stepImage:
 		s.lookupReleases()
 	case stepCard:
+		setCheckSilently(s.allCheck, s.allDrives)
 		if !s.listing && !s.busy {
 			s.listDrives()
 		}

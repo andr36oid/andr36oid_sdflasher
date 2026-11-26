@@ -25,9 +25,15 @@ func sameCard(a, b platform.Drive) bool {
 	return a.Size == b.Size && a.Name == b.Name
 }
 
+var firstBootInterval = 3 * time.Second
+var readFirstBoot = func(d platform.Drive) (jobs.Result, error) {
+	return jobs.Run(jobs.Request{Action: "hotfix-list", Drive: d}, nil)
+}
+
 // awaitFirstBoot waits for the card to leave and come back, then looks at it. ready is
 // called once, with the drive as it is now, when its first setup is finished.
 func (s *screen) awaitFirstBoot(ctx context.Context, card platform.Drive, expected string, status *widget.Label, ready func(platform.Drive)) {
+	all := s.allDrives || card.Fixed
 	say := func(text string) {
 		s.do(func() {
 			status.SetText(text)
@@ -41,9 +47,9 @@ func (s *screen) awaitFirstBoot(ctx context.Context, card platform.Drive, expect
 			select {
 			case <-ctx.Done():
 				return
-			case <-time.After(3 * time.Second):
+			case <-time.After(firstBootInterval):
 			}
-			drives, e := platform.List()
+			drives, e := listDrives(all)
 			if e != nil {
 				continue
 			}
@@ -61,7 +67,7 @@ func (s *screen) awaitFirstBoot(ctx context.Context, card platform.Drive, expect
 				continue
 			}
 			present, looked = true, true
-			result, e := jobs.Run(jobs.Request{Action: "hotfix-list", Drive: *found}, nil)
+			result, e := readFirstBoot(*found)
 			if ctx.Err() != nil {
 				return
 			}

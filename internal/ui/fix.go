@@ -89,6 +89,9 @@ func (s *screen) pickCard(head, lead string, then func(platform.Drive)) {
 		for _, d := range drives {
 			d := d
 			lines := []string{d.Path}
+			if d.External {
+				lines = append([]string{s.t("This reader reports a fixed disk. Check that this is your SD card.")}, lines...)
+			}
 			if d.WriteProtected {
 				lines = append([]string{s.t("This card can't be used: %s.", s.t(platform.WriteProtectedReason))}, lines...)
 			}
@@ -103,8 +106,6 @@ func (s *screen) pickCard(head, lead string, then func(platform.Drive)) {
 			switch {
 			case d.Fixed:
 				row.setTag(s.t("Not a removable card"))
-			case d.External:
-				row.setTag(s.t("not a card"))
 			}
 			row.setDisabled(!s.driveUsable(d))
 			row.setSelected(chosen != nil && platform.Same(*chosen, d))
@@ -128,7 +129,7 @@ func (s *screen) pickCard(head, lead string, then func(platform.Drive)) {
 				if chosen != nil {
 					found := false
 					for _, d := range ds {
-						if platform.Same(d, *chosen) {
+						if platform.Same(d, *chosen) && s.driveUsable(d) {
 							found = true
 						}
 					}
@@ -147,13 +148,22 @@ func (s *screen) pickCard(head, lead string, then func(platform.Drive)) {
 	}
 	back := widget.NewButton(s.t("Back"), s.showFix)
 	next = widget.NewButton(s.t("Next"), func() {
-		if chosen != nil {
+		if chosen != nil && s.driveUsable(*chosen) {
 			then(*chosen)
 		}
 	})
 	next.Importance = widget.HighImportance
 	next.Disable()
-	body := container.NewVBox(rows, status, container.NewHBox(quiet(s.t("Refresh cards"), list)))
+	allCheck := widget.NewCheck(s.t("Show all drives (advanced)"), nil)
+	allCheck.SetChecked(s.allDrives)
+	allCheck.OnChanged = func(on bool) {
+		s.changeAllDrives(on, allCheck, func() {
+			chosen = nil
+			next.Disable()
+			list()
+		})
+	}
+	body := container.NewVBox(rows, status, container.NewHBox(quiet(s.t("Refresh cards"), list)), allCheck)
 	s.leave(pageView(title(head), wrapped(lead), body, nil, back, next))
 	list()
 }

@@ -538,7 +538,6 @@
   "bug fixes for this release (%d)": "Correcciones de errores para esta versión (%d)",
   "less than a minute left": "Menos de un minuto",
   "newest": "nuevo",
-  "not a card": "no es una tarjeta",
   "your data, not touched": "Tus datos, intactos",
   "%s to download": "%s para descargar",
   "%s (%s download)": "%s (descarga %s)",
@@ -689,5 +688,6 @@
   "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.": "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.",
   "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.": "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.",
   "The flasher stopped unexpectedly": "The flasher stopped unexpectedly",
-  "This is a fault in the flasher. Please send us the file %s.": "This is a fault in the flasher. Please send us the file %s."
+  "This is a fault in the flasher. Please send us the file %s.": "This is a fault in the flasher. Please send us the file %s.",
+  "This reader reports a fixed disk. Check that this is your SD card.": "This reader reports a fixed disk. Check that this is your SD card."
 }

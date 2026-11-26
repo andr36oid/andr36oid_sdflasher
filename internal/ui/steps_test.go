@@ -186,10 +186,17 @@ func TestCardRows(t *testing.T) {
 	if first.title.Text != "SD card in the built-in slot - 183.0 GB" || first.disabled {
 		t.Fatal(first.title.Text)
 	}
-	if !second.disabled || second.tag.Text != "not a card" {
-		t.Fatal("a USB disk that is not a card is greyed with the reason")
+	if second.disabled || !strings.Contains(second.detail.Text, "Check that this is your SD card") {
+		t.Fatal("a USB reader reporting a fixed disk must be selectable with a hint")
+	}
+	fixed := platform.Drive{Path: "/dev/fixed", Size: 64e9, Fixed: true}
+	if s.driveUsable(fixed) {
+		t.Fatal("fixed disks require Show all drives")
 	}
 	s.allDrives = true
+	if !s.driveUsable(fixed) {
+		t.Fatal("Show all drives must enable fixed disks")
+	}
 	s.refreshCards()
 	if s.cardRows.Objects[1].(*choiceCard).disabled {
 		t.Fatal("show all drives: the disk can be chosen")

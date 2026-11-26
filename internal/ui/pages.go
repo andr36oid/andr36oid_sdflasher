@@ -246,7 +246,7 @@ func (s *screen) driveLabel(d platform.Drive) string {
 
 // driveUsable: the row can be chosen.
 func (s *screen) driveUsable(d platform.Drive) bool {
-	return !d.WriteProtected && (!d.External || s.allDrives)
+	return !d.WriteProtected && (!d.Fixed || s.allDrives)
 }
 
 func (s *screen) chosen(d platform.Drive) bool {
@@ -313,6 +313,9 @@ func (s *screen) refreshCards() {
 	for _, d := range s.drives {
 		d := d
 		var lines []string
+		if d.External {
+			lines = append(lines, s.t("This reader reports a fixed disk. Check that this is your SD card."))
+		}
 		if d.WriteProtected {
 			lines = append(lines, s.t("This card can't be used: %s.", s.t(platform.WriteProtectedReason)))
 		}
@@ -342,8 +345,6 @@ func (s *screen) refreshCards() {
 		switch {
 		case d.Fixed:
 			row.setTag(s.t("Not a removable card"))
-		case d.External:
-			row.setTag(s.t("not a card"))
 		}
 		row.setSelected(s.chosen(d))
 		row.setDisabled(s.busy || !s.driveUsable(d))
@@ -398,10 +399,12 @@ func (s *screen) refreshCardNote() {
 }
 
 // setAllDrives switches listing fixed disks on (after the warning) or off.
-func (s *screen) setAllDrives(on bool) {
+func (s *screen) setAllDrives(on bool) { s.changeAllDrives(on, s.allCheck, s.listDrives) }
+
+func (s *screen) changeAllDrives(on bool, check *widget.Check, refresh func()) {
 	if !on {
 		s.allDrives = false
-		s.listDrives()
+		refresh()
 		return
 	}
 	if s.allDrives {
@@ -409,14 +412,23 @@ func (s *screen) setAllDrives(on bool) {
 	}
 	s.agreeDialog(s.t("Show all drives?"), s.t("This also lists hard drives, SSDs and other disks that are not a USB card reader or an SD slot. Pick the wrong one and everything on it is gone for good: your files, other operating systems, backups.\n\nThe disk your computer runs from is never listed, but every other disk is. andr36oid only supports microSD cards, so nobody can help with a disk written this way.\n\nUse this only if you know exactly which disk is your card, for example a card reader that shows up as an internal disk."), s.t("I understand that choosing the wrong disk erases it, and that this is unsupported."), func(ok bool) {
 		s.allDrives = ok
+		setCheckSilently(s.allCheck, ok)
 		if !ok {
-			s.allCheck.OnChanged = nil
-			s.allCheck.SetChecked(false)
-			s.allCheck.OnChanged = s.setAllDrives
+			setCheckSilently(check, false)
 			return
 		}
-		s.listDrives()
+		refresh()
 	})
+}
+
+func setCheckSilently(check *widget.Check, value bool) {
+	if check == nil {
+		return
+	}
+	changed := check.OnChanged
+	check.OnChanged = nil
+	check.SetChecked(value)
+	check.OnChanged = changed
 }
 
 // listDrives looks for cards again. The chosen card stays chosen while it is there.
