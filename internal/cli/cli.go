@@ -72,26 +72,37 @@ func Run(version string, args []string) int {
 // plain-language explanation, never first, so the user isn't greeted by a raw
 // panic for something that is not their fault.
 func RunFallback(version string, args []string, cause error, hint string) int {
-	return run(version, args, func() {
-		banner(version)
+	return run(version, args, func() { fallbackIntro(version, cause, hint) })
+}
+
+func fallbackIntro(version string, cause error, hint string) {
+	banner(version)
+	var fault interface{ Crashed() bool }
+	if errors.As(cause, &fault) && fault.Crashed() {
+		fmt.Println("This is a fault in the flasher. It is not a graphics failure.")
+		var report interface{ CrashFile() string }
+		if errors.As(cause, &report) && report.CrashFile() != "" {
+			fmt.Println("Please send us the file:", report.CrashFile())
+		}
+	} else {
 		fmt.Println("The graphical window could not open. It needs graphics (OpenGL) support that")
 		fmt.Println("this PC does not have available right now. That is common on a fresh Windows")
 		fmt.Println("11, in a virtual machine, or over Remote Desktop.")
-		fmt.Println()
-		fmt.Println("No problem: we will keep going right here in text mode. It flashes your card")
-		fmt.Println("exactly the same way, with prompts instead of buttons. Just follow the steps")
-		fmt.Println("below.")
-		fmt.Println()
-		fmt.Println("Technical details, only needed for troubleshooting:")
-		if cause != nil {
-			fmt.Println("  Error:", strings.TrimSpace(cause.Error()))
-		}
-		if hint != "" {
-			fmt.Println("  Hint:", hint)
-		}
-		fmt.Printf("  Next time you can start text mode directly with:  %s -cli\n", exeName())
-		fmt.Println()
-	})
+	}
+	fmt.Println()
+	fmt.Println("No problem: we will keep going right here in text mode. It flashes your card")
+	fmt.Println("exactly the same way, with prompts instead of buttons. Just follow the steps")
+	fmt.Println("below.")
+	fmt.Println()
+	fmt.Println("Technical details, only needed for troubleshooting:")
+	if cause != nil {
+		fmt.Println("  Error:", strings.TrimSpace(cause.Error()))
+	}
+	if hint != "" && !(fault != nil && fault.Crashed()) {
+		fmt.Println("  Hint:", hint)
+	}
+	fmt.Printf("  Next time you can start text mode directly with:  %s -cli\n", exeName())
+	fmt.Println()
 }
 
 // errInputClosed is raised (via panic, caught in run) when stdin can't deliver

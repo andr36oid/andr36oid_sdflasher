@@ -388,7 +388,7 @@ func (p *bootloaderPicker) load() {
 		} else {
 			offers, e = p.lookupOptions(ctx)
 		}
-		fyne.Do(func() {
+		p.s.do(func() {
 			if ctx.Err() != nil {
 				return
 			}
@@ -449,7 +449,7 @@ func (s *screen) editBootloader(drive platform.Drive) {
 	s.setBusy(true)
 	go func() {
 		info, err := jobs.Run(jobs.Request{Action: "bootloader-info", Drive: drive}, nil)
-		fyne.Do(func() {
+		s.do(func() {
 			s.setBusy(false)
 			if err != nil {
 				s.showError(err)
@@ -519,7 +519,7 @@ func (s *screen) editBootloader(drive platform.Drive) {
 					apply.Disable()
 					go func() {
 						im, e := firmware.Inspect(context.Background(), name, nil)
-						fyne.Do(func() {
+						s.do(func() {
 							s.setBusy(false)
 							choose.Enable()
 							if e != nil {
@@ -566,13 +566,13 @@ func (s *screen) editBootloader(drive platform.Drive) {
 				}
 				go func() {
 					result, e := jobs.Run(req, func(p flash.Progress) {
-						fyne.Do(func() {
+						s.do(func() {
 							if p.Total > 0 {
 								bar.SetValue(float64(p.Done) / float64(p.Total))
 							}
 						})
 					})
-					fyne.Do(func() {
+					s.do(func() {
 						s.setBusy(false)
 						cancel.Enable()
 						cancel.SetText(s.t("Close"))

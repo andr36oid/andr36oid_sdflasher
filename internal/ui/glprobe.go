@@ -38,3 +38,7 @@ func probeGL() error {
 	w.Destroy()
 	return nil
 }
+
+// terminateGUI runs on the main thread after the event loop has unwound. Fyne
+// Hide/Quit would only queue work on that dead loop; GLFW destroys it directly.
+func terminateGUI() { glfw.Terminate() }

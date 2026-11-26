@@ -687,5 +687,7 @@
   "Preparing the bootloader": "Preparing the bootloader",
   "The card is written and checked. Only ejecting it did not work.": "The card is written and checked. Only ejecting it did not work.",
   "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.": "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.",
-  "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.": "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start."
+  "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.": "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.",
+  "The flasher stopped unexpectedly": "The flasher stopped unexpectedly",
+  "This is a fault in the flasher. Please send us the file %s.": "This is a fault in the flasher. Please send us the file %s."
 }

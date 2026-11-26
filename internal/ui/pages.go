@@ -432,7 +432,7 @@ func (s *screen) listDrives() {
 	all := s.allDrives
 	background(func() {
 		ds, e := listDrives(all)
-		fyne.Do(func() {
+		s.do(func() {
 			s.listing = false
 			s.listed = true
 			if s.refresh != nil && !s.busy {
@@ -515,7 +515,7 @@ func (s *screen) inspectDrive(d platform.Drive) {
 	s.activity = actReadCard
 	go func() {
 		result, e := jobs.Run(jobs.Request{Action: "inspect", Drive: d}, nil)
-		fyne.Do(func() {
+		s.do(func() {
 			s.inspecting = false
 			if e != nil {
 				s.logf("inspection failed: %v", e)

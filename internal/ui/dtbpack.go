@@ -97,7 +97,7 @@ func (s *screen) dtbPackPage(drive platform.Drive) {
 	s.setBusy(true)
 	go func() {
 		result, e := jobs.Run(jobs.Request{Action: "dtb-info", Drive: drive}, nil)
-		fyne.Do(func() {
+		s.do(func() {
 			s.setBusy(false)
 			if e != nil {
 				status.SetText(s.t(firmware.DTBPackNoBuild))
@@ -123,7 +123,7 @@ func (s *screen) previewDTBRequest(req jobs.Request) {
 	s.setBusy(true)
 	go func() {
 		result, e := jobs.Run(req, nil)
-		fyne.Do(func() {
+		s.do(func() {
 			s.setBusy(false)
 			if e != nil {
 				s.dtbInfo(s.t("Update device trees"), s.t(e.Error()), s.win)
@@ -197,10 +197,10 @@ func (s *screen) writeDTBRequest(req jobs.Request, restore bool, plan *firmware.
 	go func() {
 		result, e := jobs.Run(req, func(p flash.Progress) {
 			if p.Total > 0 {
-				fyne.Do(func() { bar.SetValue(float64(p.Done) / float64(p.Total)) })
+				s.do(func() { bar.SetValue(float64(p.Done) / float64(p.Total)) })
 			}
 		})
-		fyne.Do(func() {
+		s.do(func() {
 			bar.SetValue(1)
 			s.setBusy(false)
 			s.show(previous)
@@ -298,7 +298,7 @@ func (s *screen) loadImageDTBs(file string, optional bool) {
 		if e == nil {
 			updated, e = firmware.ImageWithDTBPack(image, p, dir)
 		}
-		fyne.Do(func() {
+		s.do(func() {
 			if s.im != image || s.busy {
 				return
 			}
@@ -339,7 +339,7 @@ func (s *screen) previewDTBRestore(req jobs.Request) {
 	s.setBusy(true)
 	go func() {
 		result, e := jobs.Run(req, nil)
-		fyne.Do(func() {
+		s.do(func() {
 			s.setBusy(false)
 			if e != nil {
 				s.dtbInfo(s.t("Update device trees"), s.t(e.Error()), s.win)

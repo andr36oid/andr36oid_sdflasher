@@ -461,7 +461,7 @@ func (s *screen) runWrite(g *catalog.GuestRelease, boot *firmware.BootloaderChoi
 		var path string
 		if e == nil {
 			path, e = catalog.DownloadGuest(ctx, g, dir, func(phase string, done, total int64) {
-				fyne.Do(func() {
+				s.do(func() {
 					if phase == "unpack" && s.activity != actGuestUnpack {
 						s.activity = actGuestUnpack
 						w.unpacking()
@@ -470,7 +470,7 @@ func (s *screen) runWrite(g *catalog.GuestRelease, boot *firmware.BootloaderChoi
 				})
 			})
 		}
-		fyne.Do(func() {
+		s.do(func() {
 			stopped := ctx.Err() != nil
 			cancel()
 			s.cancel = nil
@@ -506,7 +506,7 @@ func (s *screen) write(w *work, guest *flash.Guest, boot *firmware.BootloaderCho
 	s.cancel = nil
 	// the write can be stopped: the helper ends it after the block in progress
 	stop := jobs.NewStop(nil)
-	stop.Answer = func(ok bool) { fyne.Do(func() { w.stopAnswered(ok, stop.Unsent()) }) }
+	stop.Answer = func(ok bool) { w.s.do(func() { w.stopAnswered(ok, stop.Unsent()) }) }
 	w.stop.SetText(s.t("Stop"))
 	w.stop.OnTapped = func() { w.askStop(stop) }
 	w.stop.Enable()
@@ -524,7 +524,7 @@ func (s *screen) write(w *work, guest *flash.Guest, boot *firmware.BootloaderCho
 	s.writing = true
 	go func() {
 		result, e := jobs.RunStoppable(req, func(pr flash.Progress) {
-			fyne.Do(func() {
+			s.do(func() {
 				if pr.Speed != nil {
 					speed = pr.Speed
 					return
@@ -532,7 +532,7 @@ func (s *screen) write(w *work, guest *flash.Guest, boot *firmware.BootloaderCho
 				w.progress(pr)
 			})
 		}, stop)
-		fyne.Do(func() {
+		s.do(func() {
 			s.busy = false
 			s.writing = false
 			w.stop.Hide()
@@ -675,7 +675,7 @@ func (w *work) finished(next func()) {
 	w.buttons.Objects = []fyne.CanvasObject{layout.NewSpacer(), more}
 	w.buttons.Refresh()
 	w.s.setBusy(false)
-	time.AfterFunc(1500*time.Millisecond, func() { fyne.Do(proceed) })
+	time.AfterFunc(1500*time.Millisecond, func() { w.s.do(proceed) })
 }
 
 // failed shows on the working page what went wrong and where, with the ways on.
@@ -965,7 +965,7 @@ func (s *screen) showDone(p *flash.Plan, result jobs.Result, speed *flash.CardSp
 			eject.Disable()
 			go func() {
 				e := platform.Eject(drive)
-				fyne.Do(func() {
+				s.do(func() {
 					if e != nil {
 						eject.Enable()
 						s.info(s.t("Eject card"), s.t("The card is written and checked. Only ejecting it did not work.")+" "+s.t("The card could not be ejected. Eject it with your computer’s own eject, then insert it into the console’s system card slot.")+"\n\n"+s.t("Technical details")+": "+e.Error(), s.win)

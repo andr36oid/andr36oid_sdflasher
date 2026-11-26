@@ -1,17 +1,23 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
 
 	"github.com/andr36oid/andr36oid-sdflasher/internal/cli"
+	"github.com/andr36oid/andr36oid-sdflasher/internal/crashlog"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/platform"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/ui"
 )
 
 func main() {
 	args := os.Args[1:]
+	if err := crashlog.Start(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+	}
 
 	// Text mode, explicitly requested with -cli / --cli or A36_UI=cli. This path
 	// never touches Fyne/OpenGL, so it runs where the graphical interface can't
@@ -34,7 +40,12 @@ func main() {
 	// actually visible from a windowsgui binary; nothing may be printed before
 	// cli.Run* on Windows).
 	if err := ui.RunSafe(); err != nil {
-		os.Exit(cli.RunFallback(ui.Version, args, err, softwareGLHint()))
+		hint := ""
+		var graphics *ui.GraphicsError
+		if errors.As(err, &graphics) {
+			hint = softwareGLHint()
+		}
+		os.Exit(cli.RunFallback(ui.Version, args, err, hint))
 	}
 }
 

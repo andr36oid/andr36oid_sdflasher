@@ -63,7 +63,7 @@ func (s *screen) previewConversion(p string) {
 	s.setBusy(true)
 	go func() {
 		c, e := firmware.ConvertCustom(im, p)
-		fyne.Do(func() {
+		s.do(func() {
 			s.setBusy(false)
 			if e != nil {
 				if dtbconv.IsRefusal(e) {

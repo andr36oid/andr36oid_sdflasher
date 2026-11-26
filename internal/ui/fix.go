@@ -59,7 +59,7 @@ func (s *screen) showFix() {
 	measure := func() {
 		background(func() {
 			total := cacheTotal()
-			fyne.Do(func() {
+			s.do(func() {
 				cache.setText(s.t("Clear cached files"), s.t("Cached files: %s", humanBytes(total)))
 				cache.setDisabled(total == 0)
 			})
@@ -117,7 +117,7 @@ func (s *screen) pickCard(head, lead string, then func(platform.Drive)) {
 		all := s.allDrives
 		background(func() {
 			ds, e := listDrives(all)
-			fyne.Do(func() {
+			s.do(func() {
 				status.Hide()
 				if e != nil {
 					status.SetText(s.t("Could not list cards") + ": " + e.Error())

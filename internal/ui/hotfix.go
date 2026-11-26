@@ -45,7 +45,7 @@ func (s *screen) offerHotfixes(drive platform.Drive, expected string) {
 				offer = index.ForBuild(result.BuildIdentity)
 			}
 		}
-		fyne.Do(func() {
+		s.do(func() {
 			if ctx.Err() != nil {
 				return
 			}
@@ -84,14 +84,14 @@ func (s *screen) offerHotfixes(drive platform.Drive, expected string) {
 				s.setBusy(true)
 				go func() {
 					result, err := jobs.Run(jobs.Request{Action: "hotfix-apply", Drive: drive, HotfixOffer: offer, HotfixFiles: selected}, func(p flash.Progress) {
-						fyne.Do(func() {
+						s.do(func() {
 							status.SetText(s.t(p.Name))
 							if p.Total > 0 {
 								bar.SetValue(float64(p.Done) / float64(p.Total))
 							}
 						})
 					})
-					fyne.Do(func() {
+					s.do(func() {
 						s.setBusy(false)
 						skip.Enable()
 						skip.SetText(s.t("Continue"))
@@ -153,7 +153,7 @@ func (s *screen) lookupFixes() {
 				}
 			}
 		}
-		fyne.Do(func() {
+		s.do(func() {
 			if s.fixesFor == build {
 				s.fixCount = n
 				s.ready()

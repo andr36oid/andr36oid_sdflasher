@@ -32,6 +32,7 @@ type screen struct {
 	win     fyne.Window
 	locale  string
 	started bool
+	crashed bool
 	busy    bool
 	// writing: the card write itself runs (it can be stopped, not cut off)
 	writing bool
@@ -166,32 +167,34 @@ type screen struct {
 	action     *widget.Button
 }
 
-// RunSafe runs the graphical interface and returns an error instead of hanging
-// or crashing when it can't initialise, so the launcher can fall back to text
-// mode rather than the app "not starting" at all.
-//
-// Two failure shapes are covered. With no display at all (GLFW itself fails)
-// Fyne panics, which the recover below turns into an error. With a display but
-// no usable OpenGL (a fresh Windows 11 with only the Microsoft Basic Display
-// adapter and no opengl32.dll beside the exe, a VM, RDP) Fyne 2.8 does not
-// panic: it logs "window creation error" and then idles forever in its event
-// loop with no window, invisibly. probeGL catches that case up front. A driver
-// that aborts the process outright can't be caught here; the -cli flag is the
-// guaranteed text-mode path then.
-func RunSafe() (err error) {
+// RunSafe permits startup fallback after a failed graphics probe. Application
+// faults retain their stack and are never described as a graphics failure.
+// A panic that unwinds Fyne's event loop cannot resume that loop: terminate its
+// native windows before the launcher may enter text mode.
+func RunSafe() error { return runSafe(probeGL, runGUI, terminateGUI) }
+
+func runSafe(probe func() error, run func(*runState), terminate func()) (err error) {
+	state := &runState{}
 	defer func() {
 		if r := recover(); r != nil {
-			err = fmt.Errorf("%v", r)
+			fault := recordCrash(r)
+			fault.WindowShown = state.shown
+			err = fault
+			terminate()
 		}
 	}()
-	if err := probeGL(); err != nil {
-		return err
+	if e := probe(); e != nil {
+		return &GraphicsError{Err: e}
 	}
-	Run()
+	run(state)
 	return nil
 }
 
-func Run() {
+type runState struct{ shown bool }
+
+func Run() { runGUI(&runState{}) }
+
+func runGUI(state *runState) {
 	// Drop any staging scratch left behind by an earlier run before showing the
 	// window, so the cache doesn't keep growing by a full image every flash.
 	if dir, e := jobs.CacheDir(); e == nil {
@@ -209,12 +212,14 @@ func Run() {
 	w.SetCloseIntercept(s.closeRequested)
 	go func() {
 		for range time.Tick(5 * time.Minute) {
-			fyne.Do(s.keepStaged)
+			s.do(s.keepStaged)
 		}
 	}()
 	if e := jobs.HelperAvailable(); e != nil {
 		s.showHelperMissing()
-		w.ShowAndRun()
+		w.Show()
+		state.shown = true
+		a.Run()
 		return
 	}
 	if a.Preferences().Bool("sd-card-advice-v1") {
@@ -222,7 +227,9 @@ func Run() {
 	} else {
 		s.showCardAdvice()
 	}
-	w.ShowAndRun()
+	w.Show()
+	state.shown = true
+	a.Run()
 }
 
 // showHelperMissing fills the window with a plain explanation when the disk
@@ -489,7 +496,7 @@ func (s *screen) loadImage(p string, origin ...string) {
 		if e == nil {
 			im, e = firmware.Load(ctx, p, dir, s.progressFn())
 		}
-		fyne.Do(func() {
+		s.do(func() {
 			stopped := ctx.Err() != nil
 			cancel()
 			s.cancel = nil
@@ -527,7 +534,7 @@ func (s *screen) loadImage(p string, origin ...string) {
 
 func (s *screen) progressFn() func(int64, int64) {
 	return func(n, total int64) {
-		fyne.Do(func() {
+		s.do(func() {
 			if total > 0 {
 				s.progress.SetValue(float64(n) / float64(total))
 			}
@@ -640,6 +647,7 @@ func (s *screen) useCustomDTB(file string) {
 // showFileDialog shows a file dialog as large as the window allows, in the list
 // view unless the user chose the grid before: long release names are not cut.
 func (s *screen) showFileDialog(d *dialog.FileDialog) {
+	defer s.recoverCrash()
 	d.SetView(dialog.ListView)
 	size := s.win.Canvas().Size()
 	d.Show()
@@ -663,7 +671,7 @@ func (s *screen) lookupReleases() {
 	s.refreshRelease()
 	go func() {
 		assets, e := catalog.List(context.Background())
-		fyne.Do(func() {
+		s.do(func() {
 			s.assetsLooking, s.assetsDone, s.assetsErr = false, e == nil, e
 			if e == nil {
 				s.assets, s.otherAssets = catalog.Split(assets)
@@ -690,7 +698,7 @@ func (s *screen) releases() {
 		s.setBusy(true)
 		go func() {
 			assets, e := catalog.List(context.Background())
-			fyne.Do(func() {
+			s.do(func() {
 				s.setBusy(false)
 				if e != nil {
 					s.showError(e)
@@ -801,7 +809,7 @@ func (s *screen) download(a catalog.Asset) {
 		if e == nil {
 			p, e = catalog.Download(ctx, a, dir, s.progressFn())
 		}
-		fyne.Do(func() {
+		s.do(func() {
 			stopped := ctx.Err() != nil
 			cancel()
 			s.cancel = nil
@@ -893,7 +901,7 @@ func (s *screen) restoreBackup(drive platform.Drive) {
 			s.logf("restoring %s on %s", file, drive.Path)
 			go func() {
 				_, e := jobs.Run(jobs.Request{Action: "restore", Drive: drive, Recovery: filepath.Dir(file)}, nil)
-				fyne.Do(func() {
+				s.do(func() {
 					s.setBusy(false)
 					s.showFix()
 					if e != nil {

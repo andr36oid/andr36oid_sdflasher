@@ -19,7 +19,7 @@ func (s *screen) start() {
 	go func() {
 		update, err := catalog.CheckAppUpdate(ctx, Version)
 		if err == nil && update != nil && ctx.Err() == nil {
-			fyne.Do(func() {
+			s.do(func() {
 				if ctx.Err() != nil {
 					return
 				}

@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/widget"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/jobs"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/platform"
@@ -30,7 +29,7 @@ func sameCard(a, b platform.Drive) bool {
 // called once, with the drive as it is now, when its first setup is finished.
 func (s *screen) awaitFirstBoot(ctx context.Context, card platform.Drive, expected string, status *widget.Label, ready func(platform.Drive)) {
 	say := func(text string) {
-		fyne.Do(func() {
+		s.do(func() {
 			status.SetText(text)
 			status.Show()
 		})
@@ -71,7 +70,7 @@ func (s *screen) awaitFirstBoot(ctx context.Context, card platform.Drive, expect
 				say(s.t("This is not the card that was just written. Waiting for that card..."))
 			case result.FirstBoot != nil && result.FirstBoot.Done:
 				d := *found
-				fyne.Do(func() {
+				s.do(func() {
 					status.SetText(s.t("The console has finished its setup on this card."))
 					ready(d)
 				})

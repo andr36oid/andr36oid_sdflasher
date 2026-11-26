@@ -115,7 +115,7 @@ func (s *screen) lookupOneGuest(src catalog.GuestSource) {
 		if e != nil {
 			g = nil
 		}
-		fyne.Do(func() {
+		s.do(func() {
 			if s.im == nil || s.im.SHA256 != want || s.guestFor != want {
 				return
 			}

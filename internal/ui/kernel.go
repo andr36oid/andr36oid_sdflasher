@@ -62,7 +62,7 @@ func (s *screen) offerKernelUpdate(drive platform.Drive, expected string, after 
 		if err == nil {
 			offer, err = catalog.CheckKernelUpdate(ctx, *result.KernelIdentity)
 		}
-		fyne.Do(func() {
+		s.do(func() {
 			if ctx.Err() != nil {
 				return
 			}
@@ -103,14 +103,14 @@ func (s *screen) offerKernelUpdate(drive platform.Drive, expected string, after 
 				s.setBusy(true)
 				go func() {
 					_, err := jobs.Run(jobs.Request{Action: "kernel-apply", Drive: drive, KernelOffer: offer}, func(p flash.Progress) {
-						fyne.Do(func() {
+						s.do(func() {
 							status.SetText(s.t(p.Phase))
 							if p.Total > 0 {
 								bar.SetValue(float64(p.Done) / float64(p.Total))
 							}
 						})
 					})
-					fyne.Do(func() {
+					s.do(func() {
 						s.setBusy(false)
 						skip.Enable()
 						bar.Hide()
