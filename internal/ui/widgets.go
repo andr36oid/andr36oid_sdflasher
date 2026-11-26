@@ -218,7 +218,11 @@ func pageView(head, lead *widget.Label, body, foot fyne.CanvasObject, buttons ..
 		bottom.Add(foot)
 	}
 	bottom.Add(row)
-	return container.NewBorder(top, bottom, nil, nil, container.NewVScroll(container.NewPadded(body)))
+	middle := body
+	if _, scrolls := body.(*container.Scroll); !scrolls {
+		middle = container.NewVScroll(container.NewPadded(body))
+	}
+	return container.NewBorder(top, bottom, nil, nil, middle)
 }
 
 // tapLabel is the wrapped text of a tick box; tapping it ticks the box too.
@@ -270,8 +274,7 @@ func (l fixedWidth) Layout(objects []fyne.CanvasObject, size fyne.Size) {
 	}
 }
 
-// atLeast keeps the window from getting smaller than the size every page was
-// laid out for (980 x 680 opens, 900 x 620 is the least).
+// atLeast keeps a usable minimum window size while pages scroll vertically.
 type atLeast struct{ size fyne.Size }
 
 func (l atLeast) MinSize(objects []fyne.CanvasObject) fyne.Size {

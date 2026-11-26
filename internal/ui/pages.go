@@ -564,7 +564,7 @@ func (s *screen) consolePage() fyne.CanvasObject {
 	s.customLabel = wrapped(s.dtbText())
 	s.customClear = quiet(s.t("Use shipped DTB"), s.clearCustom)
 	back, next := s.stepButtons(stepConsole)
-	body := container.NewVBox(s.search, s.consoleList, container.NewHBox(unknown, layout.NewSpacer(), own),
+	body := container.NewVBox(s.search, s.consoleList, container.NewVBox(container.NewHBox(unknown), container.NewHBox(own)),
 		container.NewBorder(nil, nil, nil, s.customClear, s.customLabel))
 	// the experimental warning sits above the buttons: its tick box and Next are
 	// always in sight, its text scrolls inside the card

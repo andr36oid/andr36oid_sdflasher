@@ -206,7 +206,7 @@ func runGUI(state *runState) {
 	w := a.NewWindow("andr36oid SD Flasher")
 	s := &screen{win: w, locale: preferredLocale(a)}
 	s.localizeDialogs()
-	w.Resize(fyne.NewSize(980, 680))
+	w.Resize(fyne.NewSize(640, 480))
 	w.CenterOnScreen()
 	// closing names what runs and stops what can be stopped (closeprompt.go)
 	w.SetCloseIntercept(s.closeRequested)
@@ -300,7 +300,7 @@ func (s *screen) build() {
 	s.customLabel.SetText(s.dtbText())
 	s.body = container.NewStack()
 	s.win.SetPadded(false)
-	s.win.SetContent(container.New(atLeast{fyne.NewSize(900, 620)}, container.NewBorder(nil, nil, s.sideBar(), nil, container.NewPadded(s.body))))
+	s.win.SetContent(container.New(atLeast{fyne.NewSize(640, 480)}, container.NewBorder(nil, nil, s.sideBar(), nil, container.NewPadded(container.NewVScroll(s.body)))))
 	s.showStep(s.step)
 	if !s.inSteps {
 		s.showStep(stepStart)

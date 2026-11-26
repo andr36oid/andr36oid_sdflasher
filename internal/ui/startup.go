@@ -48,7 +48,7 @@ func (s *screen) showCardAdvice() {
 	})
 	agree.Importance = widget.HighImportance
 	s.win.SetPadded(false)
-	s.win.SetContent(container.New(atLeast{fyne.NewSize(900, 620)}, container.NewPadded(pageView(heading("andr36oid SD Flasher"), nil, body, nil,
+	s.win.SetContent(container.New(atLeast{fyne.NewSize(640, 480)}, container.NewPadded(pageView(heading("andr36oid SD Flasher"), nil, container.NewVScroll(container.NewPadded(body)), nil,
 		s.language, widget.NewButton(s.t("Quit"), s.win.Close), agree))))
 }
 
