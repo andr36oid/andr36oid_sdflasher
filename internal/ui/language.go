@@ -72,20 +72,20 @@ func (s *screen) localizeDialogs() {
 }
 func (s *screen) info(title, message string, parent fyne.Window) {
 	d := dialog.NewCustom(title, s.t("OK"), wrapped(message), parent)
-	fitDialog(d, message, parent)
 	d.Show()
+	fitDialog(d, message, parent)
 }
 func (s *screen) confirmDialog(title, message string, callback func(bool), parent fyne.Window) {
 	d := dialog.NewCustomConfirm(title, s.t("Continue"), s.t("Cancel"), wrapped(message), callback, parent)
-	fitDialog(d, message, parent)
 	d.Show()
+	fitDialog(d, message, parent)
 }
 
 // ask: a question with its own button for yes
 func (s *screen) ask(title, message, yes string, callback func(bool)) {
 	d := dialog.NewCustomConfirm(title, yes, s.t("Cancel"), wrapped(message), callback, s.win)
-	fitDialog(d, message, s.win)
 	d.Show()
+	fitDialog(d, message, s.win)
 }
 
 // fitDialog gives a dialog with a word-wrapped message a readable width; on its
@@ -122,8 +122,8 @@ func (s *screen) showError(err error) {
 	message := s.explain(err) + "\n\n" + s.t("Technical details") + ":\n" + err.Error()
 	d := dialog.NewCustom(s.t("Operation could not finish"), s.t("OK"), wrapped(message), s.win)
 	d.SetButtons([]fyne.CanvasObject{s.copyDetails(err), widget.NewButton(s.t("OK"), d.Hide)})
-	fitDialog(d, message, s.win)
 	d.Show()
+	fitDialog(d, message, s.win)
 }
 
 // copyDetails is a button that puts a failure's report on the clipboard, for a

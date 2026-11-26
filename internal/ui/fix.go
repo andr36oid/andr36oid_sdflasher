@@ -190,8 +190,8 @@ func (s *screen) showLog() {
 	closeButton.Importance = widget.HighImportance
 	d = dialog.NewCustomWithoutButtons(s.t("Details"), scroll, s.win)
 	d.SetButtons([]fyne.CanvasObject{copyLog, save, closeButton})
-	d.Resize(fyne.NewSize(min(720, s.win.Canvas().Size().Width-40), min(520, s.win.Canvas().Size().Height-40)))
 	d.Show()
+	d.Resize(fyne.NewSize(min(720, s.win.Canvas().Size().Width-40), min(520, s.win.Canvas().Size().Height-40)))
 }
 
 func (s *screen) saveLog() {

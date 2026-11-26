@@ -310,6 +310,6 @@ func (s *screen) switchKind() {
 		}
 		s.pick(*o.asset)
 	}, s.win)
-	d.Resize(fyne.NewSize(600, 320))
 	d.Show()
+	d.Resize(fyne.NewSize(600, 320))
 }

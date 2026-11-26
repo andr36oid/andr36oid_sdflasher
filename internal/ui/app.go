@@ -397,8 +397,8 @@ func (s *screen) clearCache(done func()) {
 		del := widget.NewButton(s.t("Delete everything"), func() { d.Hide(); do(true) })
 		body := s.t("This frees the space used by downloaded and unpacked images. You also have %d recovery backup(s) you could still restore from. Delete those too?", backups)
 		d = dialog.NewCustom(s.t("Clear cached files"), s.t("Cancel"), container.NewVBox(wrapped(body), container.NewHBox(keep, del)), s.win)
-		fitDialog(d, body+"\n\n", s.win)
 		d.Show()
+		fitDialog(d, body+"\n\n", s.win)
 		return
 	}
 	do(false)
@@ -642,8 +642,8 @@ func (s *screen) useCustomDTB(file string) {
 func (s *screen) showFileDialog(d *dialog.FileDialog) {
 	d.SetView(dialog.ListView)
 	size := s.win.Canvas().Size()
-	d.Resize(fyne.NewSize(max(size.Width-80, 600), max(size.Height-80, 420)))
 	d.Show()
+	d.Resize(fyne.NewSize(max(size.Width-80, 600), max(size.Height-80, 420)))
 }
 
 func (s *screen) clearCustom() {
@@ -757,8 +757,8 @@ func (s *screen) releases() {
 		s.asset = &a
 		s.download(a)
 	}, s.win)
-	d.Resize(fyne.NewSize(600, 360))
 	d.Show()
+	d.Resize(fyne.NewSize(600, 360))
 }
 
 // assetLabel is a release image as the lists show it.

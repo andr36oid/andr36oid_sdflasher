@@ -329,8 +329,8 @@ func (s *screen) confirmDTBScreen(plan *firmware.DTBPlan, done func()) {
 			done()
 		}
 	}, s.win)
-	d.Resize(fyne.NewSize(640, 520))
 	d.Show()
+	d.Resize(fyne.NewSize(640, 520))
 }
 func (s *screen) previewDTBRestore(req jobs.Request) {
 	if s.busy {
@@ -436,6 +436,6 @@ func (s *screen) dtbProfileChoices(plan *firmware.DTBPlan, apply func(string)) *
 
 func (s *screen) dtbInfo(title, message string, parent fyne.Window) {
 	d := dialog.NewCustom(title, s.t("Close"), wrapped(message), parent)
-	fitDialog(d, message, parent)
 	d.Show()
+	fitDialog(d, message, parent)
 }

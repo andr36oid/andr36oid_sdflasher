@@ -114,6 +114,6 @@ func (s *screen) showConversion(p string, c *firmware.Conversion) {
 		s.customLabel.SetText(s.t(ownDTBLabel, filepath.Base(p)))
 		s.ready()
 	}, s.win)
-	d.Resize(fyne.NewSize(640, 520))
 	d.Show()
+	d.Resize(fyne.NewSize(640, 520))
 }

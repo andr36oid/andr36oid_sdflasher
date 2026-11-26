@@ -37,6 +37,6 @@ func (s *screen) agreeDialog(title, warning, check string, done func(bool)) {
 		done(false)
 	}
 	d.SetButtons([]fyne.CanvasObject{cancel, agree})
-	d.Resize(fyne.NewSize(min(640, s.win.Canvas().Size().Width-40), min(520, s.win.Canvas().Size().Height-40)))
 	d.Show()
+	d.Resize(fyne.NewSize(min(640, s.win.Canvas().Size().Width-40), min(520, s.win.Canvas().Size().Height-40)))
 }
