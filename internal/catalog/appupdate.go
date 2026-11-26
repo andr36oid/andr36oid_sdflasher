@@ -13,7 +13,7 @@ import (
 	"golang.org/x/mod/semver"
 )
 
-const flasherRepository = "andr36oid/andr36oid-sdflasher"
+const flasherRepository = "andr36oid/andr36oid_sdflasher"
 
 type AppUpdate struct {
 	Version string `json:"version"`

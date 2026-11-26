@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -41,8 +42,8 @@ func TestAppUpdateVersions(t *testing.T) {
 }
 
 func TestAppUpdateDownloadAndFailures(t *testing.T) {
-	const apk = "https://github.com/andr36oid/andr36oid-sdflasher/releases/download/v0.2.0/andr36oid-sdflasher-v0.2.0-android-universal.apk"
-	for _, link := range []string{apk, "https://example.com/app.apk", "", apk + "?redirect=elsewhere"} {
+	const apk = "https://github.com/andr36oid/andr36oid_sdflasher/releases/download/v0.2.0/andr36oid-sdflasher-v0.2.0-android-universal.apk"
+	for _, link := range []string{apk, strings.Replace(apk, "andr36oid_sdflasher/", "andr36oid-sdflasher/", 1), "https://example.com/app.apk", "", apk + "?redirect=elsewhere"} {
 		client := appUpdateClient(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			_ = json.NewEncoder(w).Encode(release{Tag: "v0.2.0", Assets: []Asset{{Name: "andr36oid-sdflasher-v0.2.0-android-universal.apk", Size: 100, URL: link}}})
 		}))
