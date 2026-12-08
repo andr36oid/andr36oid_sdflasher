@@ -178,7 +178,7 @@ func TestPreparedInstallWritesEveryPartition(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	wantLayout := fmt.Sprintf("prepared-1\nuserdata %d %d\nAUTOAPK %d %d\nEASYROMS %d %d\nDARKOS %d %d\n", data.Start, data.End, apps.Start, apps.End, roms.Start, roms.End, guest.Start, guest.End)
+	wantLayout := fmt.Sprintf("prepared-1\nuserdata %d %d\nAUTOAPK %d %d\nEASYROMS %d %d\nLINUX %d %d\n", data.Start, data.End, apps.Start, apps.End, roms.Start, roms.End, guest.Start, guest.End)
 	if string(files[LayoutFile]) != wantLayout {
 		t.Fatalf("layout file:\n%s", files[LayoutFile])
 	}

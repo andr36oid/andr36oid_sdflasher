@@ -28,10 +28,22 @@ const (
 	gibSectors = int64(2097152)
 	// MinPreparedAndroid is what Android must get on a card that also holds dArkOSen.
 	MinPreparedAndroid = 8 * gib
-	GuestPartition     = "DARKOS"
+	GuestPartition     = "LINUX"
 	LayoutFile         = "andr36oid-layout.txt"
 	GuestFile          = "andr36oid-darkosen.json"
 )
+
+// oldGuestPartition is its name on cards made before it was generic. An update keeps it.
+const oldGuestPartition = "DARKOS"
+
+func isGuest(name string) bool { return name == GuestPartition || name == oldGuestPartition }
+
+func findGuest(t layout.Table) (layout.Partition, bool) {
+	if q, ok := t.Find(GuestPartition); ok {
+		return q, true
+	}
+	return t.Find(oldGuestPartition)
+}
 
 // Guest is a game system release image (dArkOS, dArkOSRE or dArkOSen) the flasher
 // puts on the card: the facts of the release's manifest.json and the unpacked image

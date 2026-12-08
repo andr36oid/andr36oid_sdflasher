@@ -142,7 +142,7 @@ func TestGuestReviewPlanAndStrictWriteOnRealRelease(t *testing.T) {
 	if p.Guest == nil || p.Guest.PartitionBytes != 4<<30 {
 		t.Fatal("review omitted guest")
 	}
-	if _, ok := p.Table.Find("DARKOS"); !ok {
+	if _, ok := p.Table.Find("LINUX"); !ok {
 		t.Fatal("review omitted partition")
 	}
 	if _, e = s.Write(d, string(raw), nil); e == nil || !strings.Contains(e.Error(), "download dArkOSen first") {

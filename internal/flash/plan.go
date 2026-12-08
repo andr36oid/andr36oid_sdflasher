@@ -281,7 +281,7 @@ func InspectCard(f io.ReaderAt, size int64) (Card, error) {
 			}
 		}
 	}
-	if _, ok := t.Find(GuestPartition); ok {
+	if _, ok := findGuest(t); ok {
 		c.Guest = cardGuest(c.Kept[GuestFile])
 	}
 	_, roms := t.Find("EASYROMS")
@@ -397,7 +397,7 @@ func BuildWith(im *firmware.Image, card Card, size int64, mode, profile string, 
 				}
 				p.Table.Parts = append(p.Table.Parts, q)
 				p.Protected = append(p.Protected, Range{q.Name, q.Offset(), q.Size()})
-			case GuestPartition:
+			case GuestPartition, oldGuestPartition:
 				// the game system stays exactly where it is, with its number and
 				// identity (the console's record of it names them; RECORD-FORMAT)
 				p.Table.Parts = append(p.Table.Parts, q)
@@ -407,15 +407,15 @@ func BuildWith(im *firmware.Image, card Card, size int64, mode, profile string, 
 				return nil, fmt.Errorf("unknown partition %q; refusing to overwrite this layout", q.Name)
 			}
 		}
-		if guest, ok := card.Table.Find(GuestPartition); ok {
+		if guest, ok := findGuest(card.Table); ok {
 			for _, q := range p.Table.Parts {
-				if q.Name != GuestPartition && q.Start <= guest.End && guest.Start <= q.End {
+				if !isGuest(q.Name) && q.Start <= guest.End && guest.Start <= q.End {
 					return nil, ErrGuestInTheWay.New()
 				}
 			}
 		}
 		for i, q := range p.Table.Parts {
-			if q.Name == "userdata" || q.Name == "EASYROMS" || q.Name == AutoAPK || q.Name == GuestPartition {
+			if q.Name == "userdata" || q.Name == "EASYROMS" || q.Name == AutoAPK || isGuest(q.Name) {
 				continue
 			}
 			old, exists := card.Table.Find(q.Name)
@@ -461,7 +461,7 @@ func BuildWith(im *firmware.Image, card Card, size int64, mode, profile string, 
 	// Windows only gets BOOT, EASYROMS and AUTOAPK (people may add their own APKs
 	// before the first start); the rest would each pop up "format disk?"
 	for i := range p.Table.Parts {
-		if n := p.Table.Parts[i].Name; n != "BOOT" && n != "EASYROMS" && n != AutoAPK && !(mode == "update" && n == GuestPartition) {
+		if n := p.Table.Parts[i].Name; n != "BOOT" && n != "EASYROMS" && n != AutoAPK && !(mode == "update" && isGuest(n)) {
 			p.Table.Parts[i].Flags |= layout.NoDriveLetter
 		}
 	}

@@ -616,7 +616,7 @@ func TestHarnessReadBackSkipsTheCache(t *testing.T) {
 	}
 }
 
-// An update of a card that carries a game system (DARKOS, partition 14): Android is
+// An update of a card that carries a game system (LINUX, partition 14): Android is
 // updated, userdata, games and the game system stay where they are, the partition
 // with its number, place and identity, the disk with its identity, and the two BOOT
 // records byte for byte (RECORD-FORMAT: the console checks all of them).
@@ -736,4 +736,36 @@ func TestHarnessCardDiesInCardTest(t *testing.T) {
 	if !StateCardTest.Is(e) || StateIncomplete.Is(e) || Classify(e) != FailureDevice {
 		t.Fatalf("%q: %v", Classify(e), e)
 	}
+}
+
+// The partition was called DARKOS on older cards: an update keeps it there, name and all.
+func TestUpdateKeepsTheOldGuestPartitionName(t *testing.T) {
+	im, boot, _, card, size, p := harnessPlan(t)
+	if e := Execute(context.Background(), card, im, p, boot, t.TempDir(), nil); e != nil {
+		t.Fatal(e)
+	}
+	tab, e := layout.Read(card, size)
+	if e != nil {
+		t.Fatal(e)
+	}
+	var q layout.Partition
+	for i := range tab.Parts {
+		if tab.Parts[i].Name == GuestPartition {
+			tab.Parts[i].Name = oldGuestPartition
+			q = tab.Parts[i]
+		}
+	}
+	up, e := Build(im, Card{Installed: true, Treble: true, Table: tab}, size, "update", "Panels/Panel4", false, 0)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if got, ok := up.Table.Find(oldGuestPartition); !ok || got != q {
+		t.Fatalf("partition %+v, was %+v", got, q)
+	}
+	for _, r := range up.Protected {
+		if r.Offset == q.Offset() && r.Length == q.Size() {
+			return
+		}
+	}
+	t.Fatal("the game system partition is not protected by the update")
 }
