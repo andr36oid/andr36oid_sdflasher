@@ -472,7 +472,10 @@ public final class MainActivity extends Activity {
       guestBox.addView(view);
     }
     guestGroup = new RadioGroup(this);
-    for (String id : new String[] {"dArkOS", "dArkOSRE", "dArkOSen", "none"}) {
+    for (String id :
+        new String[] {
+          "dArkOS", "dArkOSRE", "dArkOSen", "dArkOS4Clone", "ArkOS4Clone", "ArkOS", "MustardOS", "none"
+        }) {
       RadioButton button = new RadioButton(this);
       button.setId(View.generateViewId());
       guestGroup.addView(button);
@@ -1768,7 +1771,7 @@ public final class MainActivity extends Activity {
     return String.format(Locale.getDefault(), "%d B", n);
   }
 
-  // One choice of game system: dArkOS (preselected), dArkOSRE, dArkOSen or none, as
+  // One choice of game system: the systems (dArkOS preselected) or none, as
   // in the desktop flasher. Each says why it can't be chosen.
   private void renderGuest(boolean busy) {
     WorkState.lookupGuestOffer();

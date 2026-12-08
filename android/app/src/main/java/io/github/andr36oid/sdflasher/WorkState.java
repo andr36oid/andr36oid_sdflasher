@@ -215,7 +215,10 @@ final class WorkState {
     if (list != null)
       for (int n = 0; n < list.length(); n++) {
         JSONObject offer = list.optJSONObject(n);
-        if (offer != null && "ready".equals(offer.optString("state")) && guestFitsCard(offer)) {
+        if (offer != null
+            && !offer.optBoolean("opt_in")
+            && "ready".equals(offer.optString("state"))
+            && guestFitsCard(offer)) {
           guestChoice = offer.optString("system");
           return;
         }

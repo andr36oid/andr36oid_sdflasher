@@ -59,7 +59,7 @@ func TestAndroidHintsNoComputer(t *testing.T) {
 func TestGuestOfferStates(t *testing.T) {
 	old := latestGuest
 	t.Cleanup(func() { latestGuest = old })
-	im := &firmware.Image{SHA256: "one", Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-1"}, BuildIdentity: "x|eng.kenny.20261117.101500"}
+	im := &firmware.Image{SHA256: "one", Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-2"}, BuildIdentity: "x|eng.kenny.20261117.101500"}
 	ready := &catalog.GuestRelease{Distribution: "dArkOSen", Darkosen: "11112026", Revision: 1}
 	newer := &catalog.GuestRelease{Distribution: "dArkOSen", Darkosen: "11112026", Revision: 1, Minimum: "20991231"}
 	odd := &catalog.GuestRelease{Distribution: "dArkOSen", Darkosen: "11112026", Revision: 1, Minimum: "soon"}

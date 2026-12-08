@@ -18,7 +18,7 @@ func fixScreen(t *testing.T) *screen {
 	t.Cleanup(a.Quit)
 	w := a.NewWindow("test")
 	t.Cleanup(w.Close)
-	s := &screen{win: w, locale: "en", im: &firmware.Image{SHA256: "x", Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-1"}, Profiles: []firmware.Profile{{ID: "Panels/Panel4", Name: "R36S — Panel 4", Console: "R36S"}}}}
+	s := &screen{win: w, locale: "en", im: &firmware.Image{SHA256: "x", Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-2"}, Profiles: []firmware.Profile{{ID: "Panels/Panel4", Name: "R36S — Panel 4", Console: "R36S"}}}}
 	// no lookups on the network: the tests set what they found
 	s.guestFor, s.guests = "x", map[string]*guestLookup{}
 	s.build()

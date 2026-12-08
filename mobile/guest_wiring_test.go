@@ -14,7 +14,7 @@ import (
 )
 
 func preparedDisplayImage() *firmware.Image {
-	return &firmware.Image{Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-1"}, Table: layout.Table{Parts: []layout.Partition{{Name: "AUTOAPK", Start: 5701632, End: 5701632 + 4194304 - 1}}}}
+	return &firmware.Image{Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-2"}, Table: layout.Table{Parts: []layout.Partition{{Name: "AUTOAPK", Start: 5701632, End: 5701632 + 4194304 - 1}}}}
 }
 func TestGuestStorageDisplayMatchesWriter(t *testing.T) {
 	im := preparedDisplayImage()

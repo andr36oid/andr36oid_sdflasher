@@ -29,9 +29,9 @@ type guestOption struct {
 
 func (o guestOption) label() string {
 	if o.reason != "" {
-		return fmt.Sprintf("%-9s %s", o.src.Display, o.reason)
+		return fmt.Sprintf("%-12s %s", o.src.Display, o.reason)
 	}
-	return fmt.Sprintf("%-9s %s, %s download", o.src.Display, o.g.Darkosen, humanSize(o.g.DownloadBytes()))
+	return fmt.Sprintf("%-12s %s, %s download", o.src.Display, o.g.Darkosen, humanSize(o.g.DownloadBytes()))
 }
 
 // lookupGuests finds the latest release of every source and says which can go on a
@@ -72,7 +72,7 @@ func guestReason(im *firmware.Image, size int64, userdataGiB int, noROMs bool, g
 // card (dArkOS when it can), len(options) for none.
 func defaultGuest(options []guestOption) int {
 	for i, o := range options {
-		if o.reason == "" {
+		if o.reason == "" && !o.src.OptIn {
 			return i
 		}
 	}
@@ -85,7 +85,7 @@ func chooseGuest(in *bufio.Reader, options []guestOption, want string, assumeYes
 	if want != "" {
 		id, ok := catalog.ParseGuestChoice(want)
 		if !ok {
-			return nil, fmt.Errorf("unknown game system %q; use dArkOS, dArkOSRE, dArkOSen or none", want)
+			return nil, fmt.Errorf("unknown game system %q; use %s or none", want, catalog.GuestNames())
 		}
 		if id == catalog.NoGuest {
 			return nil, nil

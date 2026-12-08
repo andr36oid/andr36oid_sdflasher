@@ -79,7 +79,7 @@ func preparedSample(t *testing.T) (*firmware.Image, Card, *os.File, string, *Gue
 	preparedStart = 4096
 	t.Cleanup(func() { preparedStart = old })
 	im.Table.Parts = append(im.Table.Parts, layout.Partition{Number: 12, Name: AutoAPK, Start: 4096, End: 8191, Type: layout.LinuxType, ID: layout.GUID()})
-	im.Facts = map[string]string{"layout": "prepared-1", "subsystem": "release-1"}
+	im.Facts = map[string]string{"layout": "prepared-1", "subsystem": "release-2"}
 	raw, _ := os.ReadFile(im.Path)
 	copy(raw[4096*512:], bytes.Repeat([]byte("apps"), 2048*512/4))
 	os.WriteFile(im.Path, raw, 0600)
@@ -200,7 +200,7 @@ func TestPreparedOnlyWhenTheReleaseSaysSo(t *testing.T) {
 	im, card, _, _, g := preparedSample(t)
 	im.Facts = map[string]string{"layout": "prepared-1"}
 	if _, e := BuildWith(im, card, card.Table.Size, "install", "Panels/Panel4", false, 0, Options{Guest: g}); e == nil {
-		t.Fatal("dArkOSen accepted for a release without subsystem=release-1")
+		t.Fatal("dArkOSen accepted for a release without subsystem=release-2")
 	}
 	im.Facts = nil
 	p, e := BuildWith(im, card, card.Table.Size, "install", "Panels/Panel4", false, 0, Options{})
@@ -241,13 +241,13 @@ func TestPreparedRefusesADamagedGuest(t *testing.T) {
 }
 
 func TestGuestOnlyForReleasesThatFit(t *testing.T) {
-	im := &firmware.Image{BuildIdentity: "v2026-11-11-release|eng.kenny.20261111.202641", Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-1"}}
+	im := &firmware.Image{BuildIdentity: "v2026-11-11-release|eng.kenny.20261111.202641", Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-2"}}
 	for min, ok := range map[string]bool{"": true, "20261111": true, "20261111.202641": true, "20261111.202642": false, "20261112": false, "20261001.000000": true, "soon": false} {
 		if e := GuestFits(im, &Guest{Minimum: min}); (e == nil) != ok {
 			t.Fatal(min, e)
 		}
 	}
-	for _, facts := range []map[string]string{nil, {"layout": "prepared-1"}, {"subsystem": "release-1"}, {"layout": "prepared-2", "subsystem": "release-1"}} {
+	for _, facts := range []map[string]string{nil, {"layout": "prepared-1"}, {"subsystem": "release-2"}, {"layout": "prepared-2", "subsystem": "release-2"}} {
 		if GuestFits(&firmware.Image{BuildIdentity: im.BuildIdentity, Facts: facts}, &Guest{}) == nil {
 			t.Fatal("offered for", facts)
 		}
@@ -260,36 +260,21 @@ func TestGuestOnlyForReleasesThatFit(t *testing.T) {
 
 // The record on BOOT names the system for the console. Its keys are the ones the
 // console's partition-pin accepts (format, distribution, darkosen, revision,
-// minimum_andr36oid, image). A release whose console reads the field gets it for every
-// system; an older one only takes dArkOSen, without it, as before.
+// minimum_andr36oid, image).
 func TestGuestRecordNamesTheSystem(t *testing.T) {
-	for _, c := range []struct {
-		in    string
-		reads bool
-		want  string
-		fails bool
-	}{
-		{"dArkOS", true, "dArkOS", false}, {"darkosre", true, "dArkOSRE", false}, {"dArkOSen", true, "dArkOSen", false}, {"", true, "dArkOSen", false},
-		{"dArkOSen", false, "", false}, {"", false, "", false}, {"dArkOS", false, "", true}, {"dArkOSRE", false, "", true},
-	} {
-		g := &Guest{Distribution: c.in, Darkosen: "11072026", Revision: 1, Name: "dArkOS_RG351MP_11072026.erofs.img", Size: 1 << 20, SHA256: strings.Repeat("a", 64)}
-		files, e := (&Plan{Prepared: true, Guest: g, GuestDistribution: c.reads}).BootFiles()
-		if c.fails {
-			if e == nil {
-				t.Fatal(c.in, "written for a console that can't read it")
-			}
-			continue
-		}
+	for in, want := range map[string]string{"dArkOS": "dArkOS", "darkosre": "dArkOSRE", "dArkOSen": "dArkOSen", "": "dArkOSen",
+		"darkos4clone": "dArkOS4Clone", "ArkOS4Clone": "ArkOS4Clone", "arkos": "ArkOS", "MustardOS": "MustardOS"} {
+		g := &Guest{Distribution: in, Darkosen: "11072026", Revision: 1, Name: "dArkOS_RG351MP_11072026.erofs.img", Size: 1 << 20, SHA256: strings.Repeat("a", 64)}
+		files, e := (&Plan{Prepared: true, Guest: g}).BootFiles()
 		if e != nil {
-			t.Fatal(c.in, e)
+			t.Fatal(in, e)
 		}
 		var m map[string]any
 		if e = json.Unmarshal(files[GuestFile], &m); e != nil {
 			t.Fatal(e)
 		}
-		got, has := m["distribution"]
-		if (c.want == "") == has || (has && got != c.want) {
-			t.Fatalf("%q %v: %s", c.in, c.reads, files[GuestFile])
+		if m["distribution"] != want {
+			t.Fatalf("%q: %s", in, files[GuestFile])
 		}
 		for k := range m {
 			if !strings.Contains("|format|distribution|darkosen|revision|minimum_andr36oid|image|", "|"+k+"|") {
@@ -298,7 +283,7 @@ func TestGuestRecordNamesTheSystem(t *testing.T) {
 		}
 	}
 	g := &Guest{Distribution: "openwrt", Darkosen: "11072026", Revision: 1, Name: "x.img", Size: 1 << 20, SHA256: strings.Repeat("a", 64)}
-	if _, e := (&Plan{Prepared: true, Guest: g, GuestDistribution: true}).BootFiles(); e == nil {
+	if _, e := (&Plan{Prepared: true, Guest: g}).BootFiles(); e == nil {
 		t.Fatal("unknown system written")
 	}
 	if g.DistributionName() != "" || (&Guest{}).DistributionName() != "dArkOSen" {
@@ -306,28 +291,16 @@ func TestGuestRecordNamesTheSystem(t *testing.T) {
 	}
 }
 
-// dArkOS and dArkOSRE go only on a card whose release reads "distribution"; the
-// build stamp in the image's identity is compared with the minimum.
-func TestGuestNeedsAReleaseThatReadsTheSystem(t *testing.T) {
-	im := &firmware.Image{Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-1"}, BuildIdentity: "0.9|eng.kenny.20261117.101500"}
-	for _, c := range []struct {
-		minimum string
-		reads   bool
-	}{{"", false}, {"20261117", true}, {"20261117.101500", true}, {"20261117.101501", false}, {"20261118", false}, {"2026111", false}} {
-		if readsDistribution(im, c.minimum) != c.reads {
-			t.Error(c.minimum, !c.reads)
-		}
+// An image from before the partition was called LINUX takes no game system.
+func TestGuestNeedsAReleaseThatKnowsThePartition(t *testing.T) {
+	old := &firmware.Image{Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-1"}, BuildIdentity: "0.9|eng.kenny.20261117.101500"}
+	if GuestFits(old, &Guest{}) == nil || GuestFits(old, &Guest{Distribution: "dArkOS"}) == nil {
+		t.Fatal("offered for an old release")
 	}
-	if readsDistribution(&firmware.Image{BuildIdentity: "no stamp"}, "20261117") {
-		t.Fatal("no stamp counted as new")
-	}
-	// with the placeholder still empty, only dArkOSen fits
-	if MinimumDistributionBuild == "" {
-		if e := GuestFits(im, &Guest{Distribution: "dArkOS"}); !errors.Is(e, ErrGuestNeedsNewerRelease) {
-			t.Fatal(e)
-		}
-		if e := GuestFits(im, &Guest{}); e != nil {
-			t.Fatal(e)
+	im := &firmware.Image{Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-2"}, BuildIdentity: old.BuildIdentity}
+	for _, d := range guestDistributions {
+		if e := GuestFits(im, &Guest{Distribution: d}); e != nil {
+			t.Fatal(d, e)
 		}
 	}
 	if e := GuestFits(im, &Guest{Minimum: "20271231"}); !errors.Is(e, ErrGuestNeedsNewerRelease) {

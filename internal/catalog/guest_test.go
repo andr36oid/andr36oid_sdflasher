@@ -143,11 +143,15 @@ func manifestFor(dist, base, version string) ([]byte, []Asset) {
 	return raw, assets
 }
 
-func TestGuestThreeSourcesParse(t *testing.T) {
+func TestGuestSourcesParse(t *testing.T) {
 	cases := []struct{ id, dist, base, version, tag string }{
 		{"dArkOS", "dArkOS", "dArkOS_RG351MP", "11072026", "11072026-RG351MP-erofs1"},
 		{"dArkOSRE", "dArkOSRE", "dArkOSRE_R36", "03082026", "03082026-erofs1"},
 		{"dArkOSen", "", "dArkOSen_R36", "11112026", "11112026-erofs1"},
+		{"dArkOS4Clone", "dArkOS4Clone", "dArkOS4Clone", "11262026", "11262026-dArkOS4Clone-erofs1"},
+		{"ArkOS4Clone", "ArkOS4Clone", "ArkOS4Clone", "11262026", "11262026-ArkOS4Clone-erofs1"},
+		{"ArkOS", "ArkOS", "ArkOS_R3XS", "11072025", "11072025-erofs1"},
+		{"MustardOS", "MustardOS", "MustardOS_R36S", "12022026", "12022026-erofs1"},
 	}
 	for _, c := range cases {
 		src, ok := FindGuestSource(c.id)
@@ -172,7 +176,7 @@ func TestGuestThreeSourcesParse(t *testing.T) {
 			}
 		}
 	}
-	if len(GuestSources) != 3 {
+	if len(GuestSources) != len(cases) {
 		t.Fatal(GuestSources)
 	}
 }
@@ -207,7 +211,7 @@ func TestGuestDefaultChoiceAndNone(t *testing.T) {
 			t.Fatal(in, got, ok)
 		}
 	}
-	if _, ok := ParseGuestChoice("ArkOS"); ok {
+	if _, ok := ParseGuestChoice("openwrt"); ok {
 		t.Fatal("unknown system accepted")
 	}
 	if _, ok := FindGuestSource(NoGuest); ok {
@@ -242,6 +246,11 @@ func TestGuestTagForms(t *testing.T) {
 		if c.src.tagFits(c.tag) != c.fits {
 			t.Error(c.src.ID, c.tag, !c.fits)
 		}
+	}
+	// the two 4Clone systems share one repository
+	ark, _ := FindGuestSource("ArkOS4Clone")
+	if r := pickGuest(ark, []release{{Tag: "11262026-dArkOS4Clone-erofs1"}, {Tag: "11262026-ArkOS4Clone-erofs1"}}); r == nil || r.Tag != "11262026-ArkOS4Clone-erofs1" {
+		t.Fatal(r)
 	}
 	// another device's newer release is passed over for the R36S build
 	list := []release{{Tag: "11202026-RG353V-erofs1"}, {Tag: "11072026-RG351MP-erofs1"}}
@@ -279,11 +288,11 @@ func TestGuestPrereleases(t *testing.T) {
 	}
 }
 
-// The published manifests of the three sources are read as they are.
+// The published manifests of the sources are read as they are.
 func TestGuestReadsThePublishedManifests(t *testing.T) {
 	dir := os.Getenv("SDFLASHER_GUEST_MANIFESTS")
 	if dir == "" {
-		t.Skip("set SDFLASHER_GUEST_MANIFESTS to a folder with dArkOS.json, dArkOSRE.json and dArkOSen.json")
+		t.Skip("set SDFLASHER_GUEST_MANIFESTS to a folder with one ID.json per source")
 	}
 	for _, s := range GuestSources {
 		b, e := os.ReadFile(filepath.Join(dir, s.ID+".json"))

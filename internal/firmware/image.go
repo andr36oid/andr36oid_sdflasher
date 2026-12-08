@@ -59,8 +59,8 @@ type Image struct {
 // start has nothing to move or resize.
 func (im *Image) Prepared() bool { return im.Facts["layout"] == "prepared-1" }
 
-// Subsystem: the console can run a dArkOSen release from its own partition.
-func (im *Image) Subsystem() bool { return im.Prepared() && im.Facts["subsystem"] == "release-1" }
+// Subsystem: the console can run any of the game systems from a partition called LINUX.
+func (im *Image) Subsystem() bool { return im.Prepared() && im.Facts["subsystem"] == "release-2" }
 
 func ReadFile(fs filesystem.FileSystem, name string, limit int64) ([]byte, error) {
 	f, e := fs.OpenFile(name, os.O_RDONLY)

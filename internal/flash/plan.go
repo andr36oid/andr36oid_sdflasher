@@ -50,14 +50,12 @@ type Plan struct {
 	Keep map[string][]byte `json:"keep,omitempty"`
 	// Prepared: the flasher makes userdata, the bundled apps and the games partition
 	// itself (prepared.go). Guest is the game system release that gets its own
-	// partition; GuestDistribution says the release's console reads "distribution"
-	// in GuestFile (ReadsDistribution).
+	// partition.
 	// Probes are the few places an installation writes markers to before anything
 	// else, to see that the card holds what it claims (capacity.go).
-	Probes            []Range `json:"probes,omitempty"`
-	Prepared          bool    `json:"prepared,omitempty"`
-	Guest             *Guest  `json:"guest,omitempty"`
-	GuestDistribution bool    `json:"guest_distribution,omitempty"`
+	Probes   []Range `json:"probes,omitempty"`
+	Prepared bool    `json:"prepared,omitempty"`
+	Guest    *Guest  `json:"guest,omitempty"`
 }
 type Card struct {
 	Table       layout.Table `json:"table"`

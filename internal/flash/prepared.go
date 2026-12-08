@@ -45,7 +45,7 @@ func findGuest(t layout.Table) (layout.Partition, bool) {
 	return t.Find(oldGuestPartition)
 }
 
-// Guest is a game system release image (dArkOS, dArkOSRE or dArkOSen) the flasher
+// Guest is a game system release image (dArkOS, MustardOS, ...) the flasher
 // puts on the card: the facts of the release's manifest.json and the unpacked image
 // file.
 type Guest struct {
@@ -202,7 +202,7 @@ func (p *Plan) prepare(im *firmware.Image, apps layout.Partition, wantGiB int, n
 	}
 	if g != nil {
 		add(14, GuestPartition, parts.Guest, layout.LinuxType)
-		p.Guest, p.GuestDistribution = g, ReadsDistribution(im)
+		p.Guest = g
 		p.Writes = append(p.Writes, Write{Range: Range{g.DistributionName(), parts.Guest.First * 512, g.Size}, Guest: true})
 	}
 	return nil
@@ -212,9 +212,7 @@ func (p *Plan) prepare(im *firmware.Image, apps layout.Partition, wantGiB int, n
 // made, and the game system release it put on the card (GuestFile, read by the
 // console's erofs support tool: "partition-pin" in PortMaster/erofs-tools). The record
 // names the system in "distribution" (RECORD-FORMAT in the subsystem reports); a
-// console reads a record without it as dArkOSen. Consoles from before the field reject
-// it, so for a release older than MinimumDistributionBuild it is left out, which only
-// dArkOSen may be put on such a card with (GuestFits).
+// console reads a record without it as dArkOSen.
 func (p *Plan) BootFiles() (map[string][]byte, error) {
 	if !p.Prepared {
 		return nil, nil
@@ -237,15 +235,9 @@ func (p *Plan) BootFiles() (map[string][]byte, error) {
 		if distribution == "" {
 			return nil, errors.New("invalid game system release")
 		}
-		if !p.GuestDistribution {
-			if distribution != "dArkOSen" {
-				return nil, ErrGuestNeedsNewerRelease
-			}
-			distribution = ""
-		}
 		j, e := json.Marshal(struct {
 			Format       int    `json:"format"`
-			Distribution string `json:"distribution,omitempty"`
+			Distribution string `json:"distribution"`
 			Darkosen     string `json:"darkosen"`
 			Revision     int    `json:"revision"`
 			Minimum      string `json:"minimum_andr36oid"`
@@ -261,7 +253,7 @@ func (p *Plan) BootFiles() (map[string][]byte, error) {
 
 // guestDistributions are the systems a card can carry, as the console names them
 // (it compares them ignoring case).
-var guestDistributions = []string{"dArkOS", "dArkOSRE", "dArkOSen"}
+var guestDistributions = []string{"dArkOS", "dArkOSRE", "dArkOSen", "dArkOS4Clone", "ArkOS4Clone", "ArkOS", "MustardOS"}
 
 // DistributionName is the system's name in its usual spelling: dArkOSen when the
 // release doesn't say, "" for a name the console doesn't know.
@@ -282,16 +274,6 @@ func serial() uint32 {
 	rand.Read(b[:])
 	return binary.LittleEndian.Uint32(b[:])
 }
-
-// MinimumDistributionBuild is the first andr36oid build (YYYYMMDD or YYYYMMDD.HHMMSS,
-// as in minimum_andr36oid) whose console reads "distribution" in GuestFile and so can
-// run dArkOS and dArkOSRE from the partition. Older consoles reject the field.
-//
-// It is candidate 11 (eng.kenny.20261119.021722, the tester build of 19 November
-// 2026): its erofs-tools reader is the first that takes the field. For older builds
-// (rc1-beta1 = candidate 9 among them) only dArkOSen, written without the field as
-// before, is offered. Set to "" and no release counts as new enough.
-const MinimumDistributionBuild = "20261119.021722"
 
 // ErrGuestNeedsNewerRelease: the system can't go on a card with this andr36oid
 // release, which is too old to run it.
@@ -324,32 +306,14 @@ func buildAtLeast(im *firmware.Image, minimum string) (newer, ok bool) {
 	return have[1]+have[2] >= want[1]+want[2], true
 }
 
-// ReadsDistribution says whether the console of this release reads the
-// "distribution" field (MinimumDistributionBuild).
-func ReadsDistribution(im *firmware.Image) bool {
-	return readsDistribution(im, MinimumDistributionBuild)
-}
-
-func readsDistribution(im *firmware.Image, minimum string) bool {
-	if minimum == "" {
-		return false
-	}
-	newer, ok := buildAtLeast(im, minimum)
-	return ok && newer
-}
-
 // GuestFits says whether a game system release may go on a card with this andr36oid
-// release: the image has to say it runs a game system from a partition, be at least
-// the build the release asks for (YYYYMMDD or YYYYMMDD.HHMMSS, "" for any), and for
-// any system but dArkOSen read the "distribution" field (ReadsDistribution). The
+// release: the image has to say it runs a game system from a partition and be at least
+// the build the release asks for (YYYYMMDD or YYYYMMDD.HHMMSS, "" for any). The
 // flasher offers a system only when this is nil; ErrGuestNeedsNewerRelease (wrapped)
 // is the "release too old" answer.
 func GuestFits(im *firmware.Image, g *Guest) error {
 	if !im.Subsystem() {
 		return errors.New("this release cannot run a game system from its own partition")
-	}
-	if g.DistributionName() != "dArkOSen" && !ReadsDistribution(im) {
-		return ErrGuestNeedsNewerRelease
 	}
 	if g.Minimum == "" {
 		return nil

@@ -576,7 +576,7 @@ func TestHarnessWriteProtectedSaysNothingWritten(t *testing.T) {
 // minimum_andr36oid in every form the console takes (RECORD-FORMAT): YYYYMMDD,
 // YYYYMMDD.HHMMSS, an eng.NAME.YYYYMMDD.HHMMSS incremental, an identity with one.
 func TestHarnessGuestMinimumForms(t *testing.T) {
-	im := &firmware.Image{Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-1"}, BuildIdentity: "0.9|eng.kenny.20261117.101500"}
+	im := &firmware.Image{Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-2"}, BuildIdentity: "0.9|eng.kenny.20261117.101500"}
 	for _, c := range []struct {
 		minimum string
 		fits    bool

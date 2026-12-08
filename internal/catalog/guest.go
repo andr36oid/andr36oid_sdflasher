@@ -44,6 +44,8 @@ type GuestSource struct {
 	Device string
 	// Prereleases lets a pre-release be offered when the source has no full release.
 	Prereleases bool
+	// OptIn: never preselected, as on the console.
+	OptIn bool
 }
 
 const (
@@ -54,11 +56,16 @@ const (
 )
 
 // GuestSources are the systems the flasher can put on a card, in the order they are
-// offered. dArkOS is built per device; RG351MP is the build for the R36S family.
+// offered. dArkOS is built per device; RG351MP is the build for the R36S family. The two
+// 4Clone systems share a repository, where the tag's device part is the system.
 var GuestSources = []GuestSource{
 	{ID: "dArkOS", Display: "dArkOS", Repository: "andr36oid/dArkOS-erofs", Device: "RG351MP"},
 	{ID: "dArkOSRE", Display: "dArkOSRE", Repository: "andr36oid/dArkOSRE-erofs"},
 	{ID: "dArkOSen", Display: "dArkOSen", Repository: "andr36oid/dArkOSen-erofs"},
+	{ID: "dArkOS4Clone", Display: "dArkOS4Clone", Repository: "andr36oid/arkos4clone-erofs", Device: "dArkOS4Clone"},
+	{ID: "ArkOS4Clone", Display: "ArkOS4Clone", Repository: "andr36oid/arkos4clone-erofs", Device: "ArkOS4Clone", OptIn: true},
+	{ID: "ArkOS", Display: "ArkOS", Repository: "andr36oid/ArkOS-erofs", OptIn: true},
+	{ID: "MustardOS", Display: "MustardOS", Repository: "andr36oid/MustardOS-erofs", OptIn: true},
 }
 
 // FindGuestSource looks a source up by its ID, ignoring case. ok is false for an
@@ -70,6 +77,15 @@ func FindGuestSource(id string) (GuestSource, bool) {
 		}
 	}
 	return GuestSource{}, false
+}
+
+// GuestNames lists the systems for messages: "dArkOS, dArkOSRE, ...".
+func GuestNames() string {
+	var ids []string
+	for _, s := range GuestSources {
+		ids = append(ids, s.ID)
+	}
+	return strings.Join(ids, ", ")
 }
 
 // ParseGuestChoice reads a system choice: a source ID (any case), "none" or "" for

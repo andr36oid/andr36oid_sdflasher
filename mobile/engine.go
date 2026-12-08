@@ -242,7 +242,7 @@ type options struct {
 	System         string                     `json:"system"`
 	SystemAccepted bool                       `json:"system_accepted"`
 	// GuestSystem is the game system put on a new card, in its own partition:
-	// "dArkOS", "dArkOSRE", "dArkOSen" or "none" ("" is none, or dArkOSen with Guest).
+	// A catalog.GuestSources ID ("dArkOS", "MustardOS", ...) or "none" ("" is none, or dArkOSen with Guest).
 	// DownloadGuestSystem must have fetched it.
 	GuestSystem string `json:"guest_system"`
 	// Guest is the older form of GuestSystem "dArkOSen", still understood.
@@ -268,6 +268,8 @@ type guestOffer struct {
 	DownloadBytes  int64  `json:"download_bytes"`
 	PartitionBytes int64  `json:"partition_bytes"`
 	Downloaded     bool   `json:"downloaded"`
+	// OptIn: never preselected.
+	OptIn bool `json:"opt_in"`
 	// State is "ready"; "none" (no release published yet), "missing" (the lookup
 	// failed: no connection, GitHub, a damaged release), "flasher" (the release
 	// needs a newer flasher) or "too_old" (the loaded release can't run it).
@@ -297,7 +299,7 @@ func (s *Session) offerFor(id string) *catalog.GuestRelease {
 
 // lookupGuest finds the latest release of src for the loaded release im and keeps it.
 func (s *Session) lookupGuest(im *firmware.Image, src catalog.GuestSource) (guestOffer, error) {
-	o := guestOffer{System: src.ID, Name: src.Display, State: guestMissing}
+	o := guestOffer{System: src.ID, Name: src.Display, OptIn: src.OptIn, State: guestMissing}
 	g, e := latestGuest(context.Background(), src)
 	if errors.Is(e, catalog.ErrGuestNeedsNewerFlasher) {
 		o.State = guestFlasher

@@ -175,7 +175,7 @@ func run(version string, args []string, intro func()) (code int) {
 		noROMs        = fs.Bool("no-roms", false, "use all free space for Android, with no EASYROMS games drive (install only)")
 		userdata      = fs.Int("userdata", 0, "size of the Android userdata area in GiB (0 keeps the default; install only)")
 		assumeYes     = fs.Bool("y", false, "skip confirmation prompts where safe (scripting; never for a fixed disk)")
-		gameSystem    = fs.String("game-system", "", "dArkOS, dArkOSRE, dArkOSen or none: the game system put on a new card; prompted (default dArkOS) if omitted; with -y and no -game-system, none (install only)")
+		gameSystem    = fs.String("game-system", "", catalog.GuestNames()+" or none: the game system put on a new card; prompted (default dArkOS) if omitted; with -y and no -game-system, none (install only)")
 	)
 	// -cli / --cli are consumed by Requested; accept and ignore them here.
 	fs.Bool("cli", false, "run in text mode (already handled)")
@@ -237,7 +237,7 @@ func run(version string, args []string, intro func()) (code int) {
 		gameSystem:     strings.TrimSpace(*gameSystem),
 	}
 	if _, ok := catalog.ParseGuestChoice(o.gameSystem); !ok {
-		fmt.Fprintf(os.Stderr, "Unknown -game-system %q. Use dArkOS, dArkOSRE, dArkOSen or none.\n", o.gameSystem)
+		fmt.Fprintf(os.Stderr, "Unknown -game-system %q. Use %s or none.\n", o.gameSystem, catalog.GuestNames())
 		return 2
 	}
 

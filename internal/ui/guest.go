@@ -12,8 +12,8 @@ import (
 	"github.com/andr36oid/andr36oid-sdflasher/internal/i18n"
 )
 
-// The game system box on the options page: one choice of dArkOS (preselected),
-// dArkOSRE, dArkOSen or none. One system can go on the card's own partition when it
+// The game system box on the options page: one choice of the systems
+// (dArkOS preselected) or none. One system can go on the card's own partition when it
 // is written; more are added later on the console. The box is only there for a new
 // card with a release that runs a system from its own partition; each system says
 // why it can't be chosen (still looking, not available, release too old, card too
@@ -223,14 +223,15 @@ func (s *screen) guestBytes() int64 {
 
 // guestDefault moves the preselection, while the user hasn't chosen, to the first
 // system in the list that can go on this card: dArkOS when it can. While one before
-// it is still being looked up, that one stays selected. None when no system can.
+// it is still being looked up, that one stays selected. OptIn systems are never
+// preselected. None when no other system can.
 func (s *screen) guestDefault() {
 	if s.guestChosen {
 		return
 	}
 	s.guestChoice = catalog.NoGuest
 	for _, src := range catalog.GuestSources {
-		if st, _ := s.guestState(src.ID); st == guestLooking || st == guestReady {
+		if st, _ := s.guestState(src.ID); !src.OptIn && (st == guestLooking || st == guestReady) {
 			s.guestChoice = src.ID
 			return
 		}
