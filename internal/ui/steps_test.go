@@ -43,7 +43,7 @@ func testScreen(t *testing.T, size fyne.Size) *screen {
 	w := a.NewWindow("test")
 	t.Cleanup(w.Close)
 	w.Resize(size)
-	s := &screen{win: w, locale: "en", im: &firmware.Image{Version: "andr36oid 2026-11-19", Source: "/home/u/andr36oid-2026-11-19-5.10-vulkan.img.xz", SHA256: "x", BuildIdentity: "andr36oid-2026-11-19|eng.kenny.20261119.101500", Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-1"}, Profiles: testProfiles()}}
+	s := &screen{win: w, locale: "en", im: &firmware.Image{Version: "andr36oid 2026-11-19", Source: "/home/u/andr36oid-2026-11-19-5.10-vulkan.img.xz", SHA256: "x", BuildIdentity: "andr36oid-2026-11-19|eng.kenny.20261119.101500", Facts: map[string]string{"layout": "prepared-1", "subsystem": "release-2"}, Profiles: testProfiles()}}
 	s.guestFor, s.guests = "x", map[string]*guestLookup{}
 	s.build()
 	return s
