@@ -105,24 +105,49 @@ func checkCapacity(ctx context.Context, dst Device, p *Plan, notify func(Progres
 	// The bytes under the markers go back whatever happens, last first so that a
 	// wrapping card ends up as it was too.
 	defer func() {
+		if written == 0 {
+			return
+		}
+		var recovery error
 		for i := written - 1; i >= 0; i-- {
-			if _, e := dst.WriteAt(old[i], probes[i].Offset); e != nil && err == nil {
-				err = e
+			n, e := dst.WriteAt(old[i], probes[i].Offset)
+			if e == nil && int64(n) != probes[i].Length {
+				e = io.ErrShortWrite
+			}
+			recovery = errors.Join(recovery, e)
+		}
+		recovery = errors.Join(recovery, dst.Sync())
+		if recovery == nil {
+			got := make([]byte, markerLen)
+			for i, r := range probes[:written] {
+				forgetCached(dst, r.Offset, r.Length)
+				n, e := dst.ReadAt(got, r.Offset)
+				if e != nil || int64(n) != r.Length || !bytes.Equal(got, old[i]) {
+					recovery = errors.Join(e, errors.New("card size test could not verify the restored data"))
+					break
+				}
 			}
 		}
-		if written > 0 {
-			if e := dst.Sync(); e != nil && err == nil {
-				err = e
-			}
+		if recovery != nil {
+			err = errors.Join(err, fmt.Errorf("restoring card size test blocks: %w", recovery))
 		}
 	}()
 	want := make([][]byte, len(probes))
 	for i, r := range probes {
-		want[i] = marker(r.Offset)
-		if _, e := dst.WriteAt(want[i], r.Offset); e != nil {
+		if e := ctx.Err(); e != nil {
 			return e
 		}
-		written = i + 1
+		want[i] = marker(r.Offset)
+		n, e := dst.WriteAt(want[i], r.Offset)
+		if n > 0 {
+			written = i + 1
+		}
+		if e != nil {
+			return e
+		}
+		if int64(n) != r.Length {
+			return io.ErrShortWrite
+		}
 	}
 	if e := dst.Sync(); e != nil {
 		return e

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Standalone card capacity and speed check action. -->
+    <string name="card_health_title">Check card health</string>
+    <!-- Confirmation before card health testing. The test writes and restores temporary data. -->
+    <string name="card_health_warning">Use an empty or backed-up card. The test samples capacity and speed for up to a few minutes. A defective card could lose existing data.</string>
+    <!-- Successful check. The first number is write speed in MB/s. The second is read latency in milliseconds. -->
+    <string name="card_health_result" formatted="false">Capacity sample passed. Write speed %.1f MB/s. Random read %.2f ms.</string>
+    <!-- Extra result shown when the speed sample is slow. -->
+    <string name="card_health_slow">This card or reader is slow.</string>
+    <!-- Checkbox that backs up personal data before an update. -->
+    <string name="backup_personal_title">Back up saves and settings before updating</string>
+    <!-- Explains how much data the backup takes and where it goes. -->
+    <string name="backup_personal_help">Copies userdata and the games partition to the flasher device. Large cards may take longer and need more storage.</string>
+</resources>

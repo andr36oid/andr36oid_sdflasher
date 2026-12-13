@@ -42,6 +42,7 @@ type Plan struct {
 	OldFingerprint string       `json:"old_fingerprint"`
 	Profile        string       `json:"profile"`
 	NoROMs         bool         `json:"no_roms"`
+	BackupPersonal bool         `json:"backup_personal,omitempty"`
 	// UserdataGiB is the Android size the resizer should use; 0 is automatic.
 	UserdataGiB int `json:"userdata_gib,omitempty"`
 	// SystemImage is a prepared file written to system instead of the release's own.

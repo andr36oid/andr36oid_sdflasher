@@ -18,6 +18,8 @@ final class WorkState {
   static volatile JSONObject appUpdate;
   static boolean updateCheckStarted, updateShown;
   static volatile JSONObject image, card, progress, plan, speed;
+  static volatile JSONObject cardHealth;
+  static volatile boolean backupPersonal;
   static volatile org.json.JSONArray bootloaderOffers;
  static volatile JSONObject bootOptionsOffer;
  static volatile String bootChain="standard",sleepFirmware="image";
@@ -339,6 +341,7 @@ final class WorkState {
         .put("identity", identity)
         .put("fingerprint", card.getString("fingerprint"))
         .put("mode", update ? "update" : "install")
+        .put("backup_personal", update && backupPersonal)
         .put("profile", profile)
         .put("no_roms", noROMs)
         .put("guest_system", guestSelected() == null ? "none" : guestChoice)

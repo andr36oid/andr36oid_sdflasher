@@ -5,7 +5,18 @@ package i18n
 // (Text falls back), and TestCatalogsComplete lets them be missing there. Remove a key
 // here once it is translated into every language.
 var awaitingTranslation = map[string]bool{
-	"Where the bootloader comes from": true,
+	"Check card health": true,
+	"Use an empty or backed-up card. The test samples capacity and speed for up to a few minutes. A defective card could lose existing data.": true,
+	"Capacity sample passed. Write speed %.1f MB/s. Random read %.2f ms.":                                                                     true,
+	"This card or reader is slow.":               true,
+	"Back up saves and settings before updating": true,
+	"Copies userdata and the games partition to the flasher device. Large cards may take longer and need more storage.": true,
+	"The card health check failed.":      true,
+	"Backing up saves and settings":      true,
+	"Checking saved games and settings":  true,
+	"Restoring saves and settings":       true,
+	"Saves and settings were backed up.": true,
+	"Where the bootloader comes from":    true,
 	"As in the image (recommended): puts back the bootloader that the chosen image file carries. Needs no internet.":                                                                                                                                          true,
 	"Standard U-Boot: the newest test build of the U-Boot the consoles came with. Downloaded from GitHub.":                                                                                                                                                    true,
 	"New U-Boot: the newest test build of the newer mainline U-Boot. Downloaded from GitHub.":                                                                                                                                                                 true,

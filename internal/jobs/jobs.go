@@ -40,6 +40,7 @@ type Request struct {
 	ImageSource        string                     `json:"image_source,omitempty"`
 	CardFingerprint    string                     `json:"card_fingerprint,omitempty"`
 	Mode               string                     `json:"mode,omitempty"`
+	BackupPersonal     bool                       `json:"backup_personal,omitempty"`
 	Profile            string                     `json:"profile,omitempty"`
 	NoROMs             bool                       `json:"no_roms,omitempty"`
 	UserdataGiB        int                        `json:"userdata_gib,omitempty"`
@@ -66,6 +67,7 @@ type Result struct {
 	Done           bool                        `json:"done"`
 	Error          string                      `json:"error,omitempty"`
 	Card           *flash.Card                 `json:"card,omitempty"`
+	CardHealth     *flash.CardSpeed            `json:"card_health,omitempty"`
 	Progress       *flash.Progress             `json:"progress,omitempty"`
 	Backup         string                      `json:"backup,omitempty"`
 
@@ -155,6 +157,31 @@ func Worker(job string) error {
 			defer h.Close()
 			card, e := flash.InspectCard(h.File, d.Size)
 			result.Card = &card
+			return e
+		}
+
+		if req.Action == "card-health" {
+			if d.Fixed || d.External || d.WriteProtected {
+				return errors.New("card health requires a writable removable card")
+			}
+			h, e := platform.Open(d, true)
+			if e != nil {
+				return e
+			}
+			h.Remount = true
+			defer h.Close()
+			fingerprint, e := flash.Snapshot(h.File, d.Size)
+			if e != nil {
+				return e
+			}
+			if req.CardFingerprint == "" || fingerprint != req.CardFingerprint {
+				return platform.ErrCardChanged.New()
+			}
+			test, cancel := context.WithTimeout(ctx, 3*time.Minute)
+			defer cancel()
+			result.CardHealth, e = flash.CheckCardHealth(test, h.File, d.Size, func(p flash.Progress) {
+				emit(Result{Progress: &p})
+			})
 			return e
 		}
 
@@ -465,6 +492,7 @@ func Worker(job string) error {
 		if e != nil {
 			return e
 		}
+		p.BackupPersonal = req.BackupPersonal && p.Mode == "update"
 		if req.SystemImage != "" {
 			if !req.SystemAccepted {
 				return errors.New(firmware.GSIWarning)

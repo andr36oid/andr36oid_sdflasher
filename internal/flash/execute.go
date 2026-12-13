@@ -319,10 +319,17 @@ func execute(ctx context.Context, raw Device, dst *guardedDevice, im *firmware.I
 		}
 	}
 	var backup *Backup
+	var personal *personalBackup
 	if p.Mode == "update" {
 		backup, e = saveBackup(ctx, dst, p, backupDir, notify)
 		if e != nil {
 			return fmt.Errorf("recovery backup failed: %w; %w", e, StateUntouched.New())
+		}
+		if p.BackupPersonal {
+			personal, e = savePersonal(ctx, dst, p, backupDir, notify)
+			if e != nil {
+				return fmt.Errorf("saves and settings backup failed: %w; %w", e, StateUntouched.New())
+			}
 		}
 	}
 	sourceFor := func(w Write) (io.ReaderAt, int64) {
@@ -357,6 +364,11 @@ func execute(ctx context.Context, raw Device, dst *guardedDevice, im *firmware.I
 			notify(Progress{Phase: "restoring", Name: "Restoring the previous installation"})
 			if e := restore(context.Background(), dst, backupDir, backup); e != nil {
 				return fmt.Errorf("%w; %w: %v; %w", cause, ErrRestoreFailed, e, StateRestoreFailed.New(backupDir))
+			}
+			if personal != nil {
+				if e := restorePersonal(context.Background(), raw, p, backupDir, personal, notify); e != nil {
+					return fmt.Errorf("%w; %w: %v; %w", cause, ErrRestoreFailed, e, StateRestoreFailed.New(backupDir))
+				}
 			}
 			return fmt.Errorf("%w; %w", cause, StateRestored.New())
 		}
@@ -429,6 +441,11 @@ func execute(ctx context.Context, raw Device, dst *guardedDevice, im *firmware.I
 	notify(Progress{Phase: "verifying", Name: "Checking the whole card once more"})
 	if e = verifyEnds(ctx, dst, p, extra, sourceFor); e != nil {
 		return fail(e)
+	}
+	if personal != nil {
+		if e = restorePersonal(ctx, raw, p, backupDir, personal, notify); e != nil {
+			return fail(e)
+		}
 	}
 	if bulkTime > 0 {
 		speed.WriteMBps = float64(bulkBytes) / (1 << 20) / bulkTime.Seconds()

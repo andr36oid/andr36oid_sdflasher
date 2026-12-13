@@ -86,19 +86,22 @@ type screen struct {
 	variantBox        *fyne.Container
 
 	// card
-	drives     []platform.Drive
-	drive      *platform.Drive
-	card       *flash.Card
-	listing    bool
-	listed     bool
-	inspecting bool
-	allDrives  bool   // advanced: fixed disks are listed too
-	lostDrive  string // the chosen card that is no longer listed, until another is chosen
-	allCheck   *widget.Check
-	cardRows   *fyne.Container
-	cardLabel  *widget.Label
-	cardNote   *fyne.Container
-	refresh    *widget.Button
+	drives         []platform.Drive
+	drive          *platform.Drive
+	card           *flash.Card
+	listing        bool
+	listed         bool
+	inspecting     bool
+	allDrives      bool   // advanced: fixed disks are listed too
+	lostDrive      string // the chosen card that is no longer listed, until another is chosen
+	allCheck       *widget.Check
+	cardRows       *fyne.Container
+	cardLabel      *widget.Label
+	cardNote       *fyne.Container
+	refresh        *widget.Button
+	cardHealth     *widget.Button
+	cardHealthText *widget.Label
+	cardReadNote   *widget.Label
 
 	// console
 	profile        string
@@ -116,6 +119,8 @@ type screen struct {
 
 	// options
 	updating          bool
+	backupPersonal    bool
+	personalBackupRow *fyne.Container
 	noROMs            *widget.Check
 	storageBox        *fyne.Container
 	storageKept       *widget.Label
@@ -316,6 +321,22 @@ func (s *screen) ready() {
 	s.refreshFixes()
 	s.refreshRelease()
 	s.refreshCardNote()
+	if s.cardHealth != nil {
+		if s.canCheckCardHealth() {
+			s.cardHealth.Enable()
+			s.cardReadNote.SetText(s.t("Nothing is written to a card before you confirm it."))
+		} else {
+			s.cardHealth.Disable()
+			s.cardReadNote.SetText(s.t("The card is only read now. Nothing is written before the last step."))
+		}
+	}
+	if s.personalBackupRow != nil {
+		if s.updating {
+			s.personalBackupRow.Show()
+		} else {
+			s.personalBackupRow.Hide()
+		}
+	}
 	s.refreshDTBLabel()
 	if s.customClear != nil {
 		if s.custom == "" {

@@ -687,5 +687,16 @@
   "Preparing the bootloader": "Preparing the bootloader",
   "The card is written and checked. Only ejecting it did not work.": "The card is written and checked. Only ejecting it did not work.",
   "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.": "A device tree pack (.zip) replaces the release's device trees. One .dtb file replaces only the Android DTB of the chosen console.",
-  "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.": "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start."
+  "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.": "Which U-Boot the card starts with. Keep \"As in the image\" unless the console doesn't start.",
+  "Check card health": "Check card health",
+  "Use an empty or backed-up card. The test samples capacity and speed for up to a few minutes. A defective card could lose existing data.": "Use an empty or backed-up card. The test samples capacity and speed for up to a few minutes. A defective card could lose existing data.",
+  "Capacity sample passed. Write speed %.1f MB/s. Random read %.2f ms.": "Capacity sample passed. Write speed %.1f MB/s. Random read %.2f ms.",
+  "This card or reader is slow.": "This card or reader is slow.",
+  "Back up saves and settings before updating": "Back up saves and settings before updating",
+  "Copies userdata and the games partition to the flasher device. Large cards may take longer and need more storage.": "Copies userdata and the games partition to the flasher device. Large cards may take longer and need more storage.",
+  "The card health check failed.": "The card health check failed.",
+  "Backing up saves and settings": "Backing up saves and settings",
+  "Checking saved games and settings": "Checking saved games and settings",
+  "Restoring saves and settings": "Restoring saves and settings",
+  "Saves and settings were backed up.": "Saves and settings were backed up."
 }

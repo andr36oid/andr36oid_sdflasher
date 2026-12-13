@@ -515,6 +515,8 @@ func (s *screen) write(w *work, guest *flash.Guest, boot *firmware.BootloaderCho
 	w.enter(stageCheck)
 	w.setPlan(p)
 	req := jobs.Request{Action: "write", Drive: *s.drive, Image: s.im.Path, ImageHash: s.im.SHA256, CardFingerprint: s.card.Fingerprint, Mode: p.Mode, Profile: s.profile, NoROMs: p.NoROMs, UserdataGiB: p.UserdataGiB, CustomDTB: s.custom, CustomAccepted: s.customAccepted, ConvertDTB: s.convert, SystemImage: s.system, SystemAccepted: s.systemAccepted}
+	p.BackupPersonal = p.Mode == "update" && s.backupPersonal
+	req.BackupPersonal = p.BackupPersonal
 	req.DTBFile = s.dtbFile
 	req.DTBManifest = s.dtbManifest
 	req.Bootloader = boot
@@ -978,7 +980,11 @@ func (s *screen) showDone(p *flash.Plan, result jobs.Result, speed *flash.CardSp
 		}
 	} else {
 		head.SetText(s.t("The card is updated"))
-		details.SetText(s.t("Your card has been written and verified. Apps, settings, saves, and games were preserved.") + "\n" + s.t("Recovery backups") + ": " + result.Backup)
+		message := s.t("Your card has been written and verified. Apps, settings, saves, and games were preserved.")
+		if p.BackupPersonal {
+			message += "\n" + s.t("Saves and settings were backed up.")
+		}
+		details.SetText(message + "\n" + s.t("Recovery backups") + ": " + result.Backup)
 	}
 	if len(outcome) > 0 {
 		kind := notePlain

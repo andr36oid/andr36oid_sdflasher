@@ -193,12 +193,15 @@ func (s *screen) cardPage() fyne.CanvasObject {
 	s.cardLabel = wrapped("")
 	s.cardNote = container.NewVBox()
 	s.refresh = quiet(s.t("Refresh cards"), s.listDrives)
+	s.cardHealth = quiet(s.t("Check card health"), s.checkCardHealth)
+	s.cardHealthText = wrapped("")
+	s.cardReadNote = wrapped("")
 	s.allCheck = widget.NewCheck(s.t("Show all drives (advanced)"), nil)
 	s.allCheck.SetChecked(s.allDrives)
 	s.allCheck.OnChanged = s.setAllDrives
 	back, next := s.stepButtons(stepCard)
-	body := container.NewVBox(s.cardRows, s.cardLabel, s.cardNote, container.NewHBox(s.refresh), s.allCheck)
-	return pageView(title(s.t("Which card?")), wrapped(s.t("Put the microSD card into this computer.")+" "+s.t("The card is only read now. Nothing is written before the last step.")), body, nil, back, next)
+	body := container.NewVBox(s.cardReadNote, s.cardRows, s.cardLabel, s.cardNote, container.NewHBox(s.refresh, s.cardHealth), s.cardHealthText, s.allCheck)
+	return pageView(title(s.t("Which card?")), wrapped(s.t("Put the microSD card into this computer.")), body, nil, back, next)
 }
 
 // builtInSlot: the computer's own SD slot, which Linux names mmcblk and macOS
@@ -498,6 +501,9 @@ func (s *screen) setDrives(ds []platform.Drive) {
 }
 
 func (s *screen) pickDrive(d platform.Drive) {
+	if s.cardHealthText != nil {
+		s.cardHealthText.SetText("")
+	}
 	if s.busy || !s.driveUsable(d) || (s.chosen(d) && s.card != nil) {
 		return
 	}
@@ -733,10 +739,15 @@ func (s *screen) writePage() fyne.CanvasObject {
 		s.ready()
 	})
 	label.TextStyle = fyne.TextStyle{Bold: true}
+	backup, _, row := wrappedCheck(s.t("Back up saves and settings before updating"), func(on bool) {
+		s.backupPersonal = on
+	})
+	backup.SetChecked(s.backupPersonal)
+	s.personalBackupRow = container.NewVBox(row, wrapped(s.t("Copies userdata and the games partition to the flasher device. Large cards may take longer and need more storage.")))
 	s.action = widget.NewButton("", s.confirm)
 	back, _ := s.stepButtons(stepWrite)
 	s.nexts[stepWrite] = nil
-	return pageView(s.writeTitle, nil, container.NewVBox(noteCard(notePlain, s.summary), s.writeNotes), s.eraseRow, back, s.action)
+	return pageView(s.writeTitle, nil, container.NewVBox(noteCard(notePlain, s.summary), s.writeNotes, s.personalBackupRow), s.eraseRow, back, s.action)
 }
 
 // needsTick: the write must be confirmed with the tick box (every erase, and any

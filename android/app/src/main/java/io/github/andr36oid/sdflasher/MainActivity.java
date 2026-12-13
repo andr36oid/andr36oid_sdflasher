@@ -36,6 +36,9 @@ public final class MainActivity extends Activity {
   private Button updateNotice;
   private TextView imageLabel, cardLabel, status, customLabel, mapLegend, usbNotice;
   private Button language, console, profile, chooseCard, action, stop;
+  private Button cardHealthButton;
+  private TextView cardHealthText, cardReadNote, backupPersonalHelp;
+  private android.widget.CheckBox backupPersonalCheck;
   private final List<View> controls = new ArrayList<>();
   private CheckBox noROMs;
   private RadioGroup guestGroup;
@@ -360,9 +363,11 @@ public final class MainActivity extends Activity {
     label(t("Choose the microSD card"), true);
     label(
         t("Connect a USB card reader directly to your Android device. No root is needed."), false);
-    label(t("The card is only read now. Nothing is written before the last step."), false);
+    cardReadNote = label("", false);
     chooseCard = button("Select a microSD card", v -> readers());
     cardLabel = label("", false);
+    cardHealthButton = button(getString(R.string.card_health_title), v -> checkCardHealth());
+    cardHealthText = label("", false);
 
     section(2);
     label(t("Choose your console"), true);
@@ -519,6 +524,12 @@ public final class MainActivity extends Activity {
     label(t("Check and write"), true);
     summary = label("", false);
     help = label("", false);
+    backupPersonalCheck = new android.widget.CheckBox(this);
+    backupPersonalCheck.setText(t(getString(R.string.backup_personal_title)));
+    backupPersonalCheck.setChecked(WorkState.backupPersonal);
+    backupPersonalCheck.setOnCheckedChangeListener((box, on) -> WorkState.backupPersonal = on);
+    target.addView(backupPersonalCheck);
+    backupPersonalHelp = label(t(getString(R.string.backup_personal_help)), false);
     action = button("Erase and write this card...", v -> review());
     map = new DiskMap(this);
     target.addView(map, new LinearLayout.LayoutParams(-1, dp(160)));
@@ -681,6 +692,23 @@ public final class MainActivity extends Activity {
     if (modeChanged) {
       install.jumpDrawablesToCurrentState();
       update.jumpDrawablesToCurrentState();
+    }
+    boolean canCheckCard = WorkState.selected != null && WorkState.card != null;
+    cardHealthButton.setEnabled(!busy && canCheckCard);
+    cardReadNote.setText(canCheckCard
+        ? t("Nothing is written to a card before you confirm it.")
+        : t("The card is only read now. Nothing is written before the last step."));
+    backupPersonalCheck.setVisibility(WorkState.update ? View.VISIBLE : View.GONE);
+    backupPersonalHelp.setVisibility(WorkState.update ? View.VISIBLE : View.GONE);
+    backupPersonalCheck.setEnabled(!busy);
+    JSONObject checked = WorkState.cardHealth;
+    if (checked == null) {
+      cardHealthText.setText("");
+    } else {
+      String result = t(getString(R.string.card_health_result),
+          checked.optDouble("write_mbps"), checked.optDouble("read_latency_ms"));
+      if (checked.optBoolean("slow")) result += "\n" + t(getString(R.string.card_health_slow));
+      cardHealthText.setText(result);
     }
     noROMs.setChecked(WorkState.noROMs);
     noROMs.setEnabled(!busy && !WorkState.update);
@@ -1391,6 +1419,7 @@ public final class MainActivity extends Activity {
         () -> {
           try (UsbCard.Connection disk = target.open(app)) {
             WorkState.card = new JSONObject(Mobile.inspectDisk(disk));
+            WorkState.cardHealth = null;
             WorkState.identity = disk.identity();
             WorkState.selected = target;
             WorkState.update = WorkState.card.optBoolean("installed");
@@ -1402,6 +1431,28 @@ public final class MainActivity extends Activity {
             throw withHints(e, Mobile.readerFailureHints());
           }
         });
+  }
+
+  private void checkCardHealth() {
+    UsbCard card = WorkState.selected;
+    JSONObject inspected = WorkState.card;
+    if (WorkState.busy || card == null || inspected == null) return;
+    String identity = WorkState.identity;
+    String fingerprint = inspected.optString("fingerprint");
+    Context app = getApplicationContext();
+    new AlertDialog.Builder(this).setTitle(t(getString(R.string.card_health_title)))
+        .setMessage(t(getString(R.string.card_health_warning)))
+        .setNegativeButton(android.R.string.cancel, null)
+        .setPositiveButton(t(getString(R.string.card_health_title)), (dialog, button) -> {
+          if (WorkState.busy || WorkState.selected != card || WorkState.card != inspected) return;
+          WorkState.cardHealth = null;
+          WorkState.start(app, true, () -> {
+            try (UsbCard.Connection disk = card.open(app)) {
+              WorkState.cardHealth = new JSONObject(
+                  Mobile.checkCardHealth(disk, identity, fingerprint, WorkState::event));
+            }
+          });
+        }).show();
   }
 
   private void review() {

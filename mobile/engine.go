@@ -231,6 +231,7 @@ func InspectDisk(d Disk) (string, error) {
 type options struct {
 	Bootloader     *firmware.BootloaderChoice `json:"bootloader,omitempty"`
 	Mode           string                     `json:"mode"`
+	BackupPersonal bool                       `json:"backup_personal"`
 	Profile        string                     `json:"profile"`
 	NoROMs         bool                       `json:"no_roms"`
 	UserdataGiB    int                        `json:"userdata_gib"`
@@ -490,6 +491,9 @@ func (s *Session) plan(d *usbDisk, input string, preview bool) (*flash.Plan, opt
 		return nil, opts, e
 	}
 	p, e := flash.BuildWith(s.image, card, d.size, opts.Mode, opts.Profile, opts.NoROMs, opts.UserdataGiB, flash.Options{Guest: guest})
+	if p != nil {
+		p.BackupPersonal = opts.BackupPersonal && p.Mode == "update"
+	}
 	return p, opts, e
 }
 func (s *Session) Plan(d Disk, input string) (string, error) {
@@ -520,6 +524,28 @@ type record struct {
 	Created    string                      `json:"created"`
 	Version    string                      `json:"version"`
 	Profile    string                      `json:"profile"`
+}
+
+// CheckCardHealth samples an inspected removable USB card before flashing.
+func CheckCardHealth(d Disk, identity, expected string, observer Observer) (string, error) {
+	dev, e := adapt(d)
+	if e != nil {
+		return "", e
+	}
+	fingerprint, e := flash.Snapshot(dev, dev.size)
+	if e != nil {
+		return "", e
+	}
+	if identity == "" || identity != d.Identity() || expected == "" || fingerprint != expected {
+		return "", errors.New("card changed after inspection; select it again")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	speed, e := flash.CheckCardHealth(ctx, dev, dev.size, func(p flash.Progress) { emit(observer, p) })
+	if e != nil {
+		return "", e
+	}
+	return encode(speed)
 }
 
 // Write writes the card. After a failure, LastFailureHints has the hints to show
