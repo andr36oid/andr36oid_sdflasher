@@ -215,6 +215,15 @@ func TestHarnessReflashOverExistingCard(t *testing.T) {
 	}
 }
 
+// wholeSectors is what Windows, macOS and USB readers ask of every access to a
+// card; Linux does not mind, so only the tests notice.
+func wholeSectors(b []byte, off int64) error {
+	if off%512 != 0 || len(b)%512 != 0 {
+		return fmt.Errorf("not whole sectors: %d bytes at %d", len(b), off)
+	}
+	return nil
+}
+
 // fakeCard misbehaves the way bad cards and readers do.
 type fakeCard struct {
 	f *os.File
@@ -240,6 +249,9 @@ func newFake(f *os.File) *fakeCard { return &fakeCard{f: f, failAt: -1, failRead
 func (c *fakeCard) gone() bool { return c.vanishAfter > 0 && c.writes.Load() >= c.vanishAfter }
 
 func (c *fakeCard) ReadAt(b []byte, off int64) (int, error) {
+	if e := wholeSectors(b, off); e != nil {
+		return 0, e
+	}
 	if c.gone() {
 		return 0, syscall.ENODEV
 	}
@@ -268,6 +280,9 @@ func (c *fakeCard) ReadAt(b []byte, off int64) (int, error) {
 }
 
 func (c *fakeCard) WriteAt(b []byte, off int64) (int, error) {
+	if e := wholeSectors(b, off); e != nil {
+		return 0, e
+	}
 	c.writes.Add(1)
 	if c.gone() {
 		return 0, syscall.ENODEV

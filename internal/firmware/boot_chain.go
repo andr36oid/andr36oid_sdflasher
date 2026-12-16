@@ -506,11 +506,12 @@ func CardBootTarget(d io.ReaderAt, size int64, im *Image) (BootTarget, error) {
 	}
 
 	if slot, ok := tab.Find("uboot"); ok {
-		var magic [4]byte
-		if _, e := d.ReadAt(magic[:], slot.Offset()); e != nil {
+		// a whole sector: Windows, macOS and USB readers refuse anything else
+		head := make([]byte, 512)
+		if _, e := d.ReadAt(head, slot.Offset()); e != nil {
 			return t, e
 		}
-		if binary.BigEndian.Uint32(magic[:]) == 0xd00dfeed {
+		if binary.BigEndian.Uint32(head) == 0xd00dfeed {
 			t.CurrentChain = "mainline"
 		}
 	}
