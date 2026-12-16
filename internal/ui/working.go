@@ -514,7 +514,7 @@ func (s *screen) write(w *work, guest *flash.Guest, boot *firmware.BootloaderCho
 	w.stage = -1
 	w.enter(stageCheck)
 	w.setPlan(p)
-	req := jobs.Request{Action: "write", Drive: *s.drive, Image: s.im.Path, ImageHash: s.im.SHA256, CardFingerprint: s.card.Fingerprint, Mode: p.Mode, Profile: s.profile, NoROMs: p.NoROMs, UserdataGiB: p.UserdataGiB, CustomDTB: s.custom, CustomAccepted: s.customAccepted, ConvertDTB: s.convert, SystemImage: s.system, SystemAccepted: s.systemAccepted}
+	req := s.writeRequest(p)
 	p.BackupPersonal = p.Mode == "update" && s.backupPersonal
 	req.BackupPersonal = p.BackupPersonal
 	req.DTBFile = s.dtbFile
@@ -1025,4 +1025,13 @@ func (s *screen) showDone(p *flash.Plan, result jobs.Result, speed *flash.CardSp
 // test blocks).
 func cardTest(name string) bool {
 	return name == flash.ReadCheck || name == flash.SizeCheck || name == flash.SpeedCheck
+}
+
+// writeRequest is what the helper is asked to write for plan p, which it plans again
+// itself from these fields. UserdataGiB is the size chosen in the window, as the command
+// line passes it: a prepared plan keeps its own UserdataGiB at 0 (nothing for the
+// console's resizer), and the helper planning from that made every card the recommended
+// split.
+func (s *screen) writeRequest(p *flash.Plan) jobs.Request {
+	return jobs.Request{Action: "write", Drive: *s.drive, Image: s.im.Path, ImageHash: s.im.SHA256, CardFingerprint: s.card.Fingerprint, Mode: p.Mode, Profile: s.profile, NoROMs: p.NoROMs, UserdataGiB: s.userdataGiB, CustomDTB: s.custom, CustomAccepted: s.customAccepted, ConvertDTB: s.convert, SystemImage: s.system, SystemAccepted: s.systemAccepted}
 }
