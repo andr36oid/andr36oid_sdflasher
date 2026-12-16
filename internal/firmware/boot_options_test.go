@@ -263,7 +263,7 @@ func TestBootChainRealApplyCanariesAndRestore(t *testing.T) {
 				}
 				original := *im
 				original.Path = source
-				target, e = CardBootTarget(f, im.Size, &original)
+				target, e = CardBootTarget(sectorDisk{f}, im.Size, &original)
 				if e != nil {
 					t.Fatal(e)
 				}
@@ -401,7 +401,7 @@ func TestBootSlotFenceAndHistorylessMainline(t *testing.T) {
 	b := make([]byte, BootloaderSize)
 	copy(b, fit)
 	f.WriteAt(b, BootloaderOffset)
-	target, e := CardBootTarget(f, im.Size, nil)
+	target, e := CardBootTarget(sectorDisk{f}, im.Size, nil)
 	if e != nil || target.CurrentChain != "mainline" {
 		t.Fatal("actual FIT ignored without history", target, e)
 	}
@@ -421,4 +421,41 @@ func TestRetainedCustomSleepCannotBypassPairChecks(t *testing.T) {
 	if _, e = CheckBootOptions(BootloaderChoice{Chain: "mainline"}, target, BootRules()); e != nil {
 		t.Fatal(e)
 	}
+}
+
+// Finding out which bootloader a card has must work where only whole sectors can
+// be read.
+func TestCardBootTargetWholeSectors(t *testing.T) {
+	f, tab := bootOnlyImage(t, map[string]string{BuildInfoFile: testBuildInfo})
+	last := tab.Parts[len(tab.Parts)-1]
+	slot := layout.Partition{Number: 4, Name: "uboot", Start: last.End + 1, End: last.End + 1024, Type: layout.LinuxType, ID: layout.GUID()}
+	tab.Parts = append(tab.Parts, slot)
+	head, tail, e := tab.Encode()
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = f.WriteAt(head, 0); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = f.WriteAt(tail, tab.Size-int64(len(tail))); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = f.WriteAt([]byte{0xd0, 0x0d, 0xfe, 0xed}, slot.Offset()); e != nil {
+		t.Fatal(e)
+	}
+	target, e := CardBootTarget(sectorDisk{f}, tab.Size, nil)
+	if e != nil || target.CurrentChain != "mainline" {
+		t.Fatalf("chain %q: %v", target.CurrentChain, e)
+	}
+}
+
+// sectorDisk is a card that only takes whole sectors, as on Windows, macOS and
+// through a phone's USB reader.
+type sectorDisk struct{ io.ReaderAt }
+
+func (d sectorDisk) ReadAt(b []byte, off int64) (int, error) {
+	if off%512 != 0 || len(b)%512 != 0 {
+		return 0, fmt.Errorf("not whole sectors: %d bytes at %d", len(b), off)
+	}
+	return d.ReaderAt.ReadAt(b, off)
 }

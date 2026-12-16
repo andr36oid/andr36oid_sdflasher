@@ -17,7 +17,8 @@ func checkCompressedUserdata(dst io.ReaderAt, p *Plan, capability string) error 
 		return errors.New("Cannot update: userdata partition is missing.")
 	}
 	for _, base := range []int64{1024, 5120} {
-		b := make([]byte, 2184)
+		// whole sectors: Windows, macOS and USB readers refuse anything else
+		b := make([]byte, 5*512)
 		if _, err := dst.ReadAt(b, data.Offset()+base); err != nil {
 			return err
 		}
