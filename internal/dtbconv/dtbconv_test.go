@@ -101,6 +101,35 @@ func TestBasesHaveNoPinClash(t *testing.T) {
 	}
 }
 
+// A console without sticks (A10 Mini) has amux-count 0 and no stick wiring.
+func TestConvertWithoutSticks(t *testing.T) {
+	in := toArkOS(t, bases.Genuine)
+	pad := findCompatible(in, "odroidgo3-joypad")
+	pad.SetU32("amux-count", 0)
+	for _, p := range []string{"amux-a-gpios", "amux-b-gpios", "amux-en-gpios", "io-channels", "io-channel-names"} {
+		pad.Delete(p)
+	}
+	r, e := Convert(in.Bytes(), bases)
+	if e != nil {
+		t.Fatal(e)
+	}
+	out, e := Parse(r.Kernel)
+	if e != nil {
+		t.Fatal(e)
+	}
+	op := findCompatible(out, "odroidgo3-joypad")
+	if !op.Has("andr36oid,no-sticks") || !op.Has("amux-a-gpios") || !op.Has("io-channels") {
+		t.Error("want the sticks off and the base's ADC wiring kept")
+	}
+
+	// sticks, but no wiring: still refused
+	in = toArkOS(t, bases.Genuine)
+	findCompatible(in, "odroidgo3-joypad").Delete("amux-a-gpios")
+	if _, e := Convert(in.Bytes(), bases); e == nil {
+		t.Error("missing stick wiring was not refused")
+	}
+}
+
 // Release images have the status LED on the charger's low battery pin, which
 // the built-in base does not. That sharing is ours and must not stop a
 // conversion; a third user of the pin still must.
