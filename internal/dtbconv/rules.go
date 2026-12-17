@@ -306,8 +306,8 @@ func (c *conv) panel() error {
 }
 
 // fixRefresh shortens the vertical blanking so a slow screen runs at about
-// 60 Hz with the same pixel clock. Faster screens keep their stock timing,
-// except the proven R36S Panel 4 one.
+// 60 Hz with the same pixel clock. Faster screens keep their stock timing.
+// An R36S Panel 4 is our base's own panel and gets its timing from there.
 func (c *conv) fixRefresh(t *Node) {
 	get := func(p string) float64 { v, _ := t.U32(p); return float64(v) }
 	clk := get("clock-frequency")
@@ -322,15 +322,10 @@ func (c *conv) fixRefresh(t *Node) {
 		return
 	}
 	newVt := math.Round(clk / (ht * 60))
-	// R36S Panel 4 timing (29 MHz, 640+46+2+44): keep its proven 165 lines
-	// of front porch, which Panel 2/3 also use.
-	proven := clk == 29000000 && get("hactive") == 640 && get("hfront-porch") == 46 && get("hsync-len") == 2 && get("hback-porch") == 44 &&
-		get("vactive") == 480 && get("vsync-len") == 2 && get("vback-porch") == 14
-	if proven {
-		newVt = 480 + 165 + 2 + 14
-	} else if newVt > vt {
+	if newVt > vt {
 		// Slowing a panel down means a longer front porch, and some panels
-		// stay dark with it (an RX6H at 60 Hz instead of its stock 80 Hz).
+		// stay dark (an RX6H at 60 Hz instead of its stock 80 Hz) or garbled
+		// with it (the R36S Panel 3, whose timing is the same as Panel 4's).
 		c.note("Screen refresh: %.2f Hz, left as it is (the stock timing).", hz)
 		return
 	}
