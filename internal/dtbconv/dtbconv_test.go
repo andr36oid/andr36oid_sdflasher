@@ -95,9 +95,47 @@ func TestRoundTrip(t *testing.T) {
 func TestBasesHaveNoPinClash(t *testing.T) {
 	for name, b := range map[string][]byte{"r36s": bases.Genuine, "ee": bases.EE, "soy": bases.Soy} {
 		tr, _ := Parse(b)
-		if e := checkPins(tr); e != nil {
-			t.Errorf("%s: %v", name, e)
+		if p := pinProblems(tr); len(p) > 0 {
+			t.Errorf("%s: %v", name, p)
 		}
+	}
+}
+
+// Release images have the status LED on the charger's low battery pin, which
+// the built-in base does not. That sharing is ours and must not stop a
+// conversion; a third user of the pin still must.
+func TestConvertWithSharedLEDPin(t *testing.T) {
+	base, e := Parse(bases.Genuine)
+	if e != nil {
+		t.Fatal(e)
+	}
+	led := base.Root.AddChild("andr36oid-status-led")
+	led.SetString("compatible", "andr36oid,status-led")
+	pin := GPIO{2, 13, 0}
+	if e := base.SetGPIOs(led, "gpios", pin); e != nil {
+		t.Fatal(e)
+	}
+	if len(pinProblems(base)) != 1 {
+		t.Fatalf("want the one shared pin, got %v", pinProblems(base))
+	}
+	b := bases
+	b.Genuine = base.Bytes()
+	if _, e := Convert(toArkOS(t, bases.Genuine).Bytes(), b); e != nil {
+		t.Errorf("shared LED pin: %v", e)
+	}
+
+	in := toArkOS(t, bases.Genuine)
+	pad := findCompatible(in, "odroidgo3-joypad")
+	for _, ch := range pad.Children {
+		if ch.Has("gpios") {
+			if e := in.SetGPIOs(ch, "gpios", pin); e != nil {
+				t.Fatal(e)
+			}
+			break
+		}
+	}
+	if _, e := Convert(in.Bytes(), b); e == nil || !strings.Contains(e.Error(), "GPIO2_B5") {
+		t.Errorf("a button on the LED pin was not refused: %v", e)
 	}
 }
 
