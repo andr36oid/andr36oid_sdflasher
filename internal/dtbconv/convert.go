@@ -153,7 +153,11 @@ func Convert(input []byte, bases Bases) (*Result, error) {
 			return nil, e
 		}
 	}
-	if e := checkPins(c.out); e != nil {
+	base, e := Parse(baseBytes)
+	if e != nil {
+		return nil, fmt.Errorf("base DTB for %s: %w", fam, e)
+	}
+	if e := checkPins(c.out, base); e != nil {
 		return nil, e
 	}
 	c.res.Kernel = c.out.Bytes()

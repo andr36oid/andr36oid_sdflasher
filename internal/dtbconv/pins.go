@@ -108,7 +108,29 @@ func peripheralPins(t *Tree) map[uint32]string {
 
 // checkPins refuses a tree where two things drive the same pin, or where a
 // GPIO user sits on a pin a peripheral has taken (the O2-46 dead-buttons case).
-func checkPins(t *Tree) error {
+// Pins our own base shares on purpose are fine: on the genuine R36S the status
+// LED is the charger's low battery LED, GPIO2_B5.
+func checkPins(t, base *Tree) error {
+	shared := map[string]bool{}
+	for _, p := range pinProblems(base) {
+		shared[p] = true
+	}
+	var problems []string
+	for _, p := range pinProblems(t) {
+		if !shared[p] {
+			problems = append(problems, p)
+		}
+	}
+	if len(problems) > 0 {
+		sort.Strings(problems)
+		return refuse("The converted DTB would use a pin twice, so it was not made: %s.", strings.Join(problems, "; "))
+	}
+	return nil
+}
+
+// pinProblems describes every pin with two users. The text names the pin and
+// both users, so the same text in two trees is the same sharing.
+func pinProblems(t *Tree) []string {
 	uses := GPIOUses(t)
 	periph := peripheralPins(t)
 	seen := map[uint32]string{}
@@ -124,9 +146,5 @@ func checkPins(t *Tree) error {
 			problems = append(problems, fmt.Sprintf("%s (%s) is taken by %s", u.g.Name(), u.who, who))
 		}
 	}
-	if len(problems) > 0 {
-		sort.Strings(problems)
-		return refuse("The converted DTB would use a pin twice, so it was not made: %s.", strings.Join(problems, "; "))
-	}
-	return nil
+	return problems
 }
