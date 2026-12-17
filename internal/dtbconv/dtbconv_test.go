@@ -101,6 +101,35 @@ func TestBasesHaveNoPinClash(t *testing.T) {
 	}
 }
 
+// The R36S Panel 3 has the stock timing of Panel 4 but other start-up commands,
+// and is garbled at Panel 4's 60 Hz. Panel 4 itself gets our tested timing.
+func TestConvertKeepsPanel3Refresh(t *testing.T) {
+	for _, same := range []bool{false, true} {
+		in := toArkOS(t, bases.Genuine)
+		nt, e := (&conv{}).nativeTiming(in)
+		if e != nil {
+			t.Fatal(e)
+		}
+		nt.SetU32("vfront-porch", 16)
+		want := uint32(165)
+		if !same {
+			p := in.Node(pathPanel)
+			init, _ := p.Get("panel-init-sequence")
+			p.Set("panel-init-sequence", append(append([]byte(nil), init...), 0x15, 0, 2, 0x5c, 0x40))
+			want = 16
+		}
+		r, e := Convert(in.Bytes(), bases)
+		if e != nil {
+			t.Fatal(e)
+		}
+		out, _ := Parse(r.Kernel)
+		ot, _ := (&conv{}).nativeTiming(out)
+		if vfp, _ := ot.U32("vfront-porch"); vfp != want {
+			t.Errorf("Panel 4: %v, vertical front porch %d, want %d", same, vfp, want)
+		}
+	}
+}
+
 // A console without sticks (A10 Mini) has amux-count 0 and no stick wiring.
 func TestConvertWithoutSticks(t *testing.T) {
 	in := toArkOS(t, bases.Genuine)
