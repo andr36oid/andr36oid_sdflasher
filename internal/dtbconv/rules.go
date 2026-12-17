@@ -459,6 +459,13 @@ func (c *conv) joypad() error {
 		sort.Strings(missing)
 		c.warn("This DTB does not list these buttons: %s. They keep the usual pins of the board family.", strings.Join(missing, ", "))
 	}
+	// No sticks: the driver still wants the ADC wiring, so the base keeps its
+	// own and this property switches the sticks off.
+	if n, ok := c.inPad.U32("amux-count"); ok && n == 0 && c.padKind == "arkos" {
+		pad.Set("andr36oid,no-sticks", nil)
+		c.note("Buttons: %d pins mapped to our key codes. No analog sticks, as in the input.", len(c.buttons))
+		return c.updateButtonPins(pad, oldPins)
+	}
 	// analog stick multiplexer
 	switch c.padKind {
 	case "arkos":
