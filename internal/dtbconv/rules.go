@@ -344,11 +344,17 @@ func isLDO(n *Node, name string) bool {
 }
 
 func (c *conv) panelPower(ip, op *Node) error {
-	ph, ok := ip.U32("power-supply")
-	if !ok {
+	var src *Node
+	if ph, ok := ip.U32("power-supply"); ok {
+		src = c.in.Phandle(ph)
+	} else if ldo8 := c.in.Node(pathRegs + "/LDO_REG8"); ldo8 != nil && ldo8.Has("regulator-always-on") {
+		// Some clone DTBs (R36S clone type 2) leave the supply out: the screen hangs on
+		// LDO8, which is always on.
+		src = ldo8
+		c.note("The panel names no power supply. LDO8 is always on in this DTB and is used.")
+	} else {
 		return refuse("The panel has no power supply in this DTB.")
 	}
-	src := c.in.Phandle(ph)
 	if src == nil {
 		return refuse("The panel power supply points at nothing.")
 	}

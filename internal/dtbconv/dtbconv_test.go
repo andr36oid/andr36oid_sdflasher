@@ -431,3 +431,28 @@ func TestCorpus(t *testing.T) {
 	})
 	t.Logf("%d DTBs", n)
 }
+
+// R36S clone type 2 DTBs name no panel supply; the screen hangs on the always-on LDO8.
+func TestConvertPanelWithoutSupply(t *testing.T) {
+	in := toArkOS(t, bases.EE)
+	panel := findCompatible(in, "simple-panel-dsi")
+	panel.Delete("power-supply")
+	ldo8 := in.Node(pathRegs + "/LDO_REG8")
+	ldo8.Set("regulator-always-on", nil)
+	r, e := Convert(in.Bytes(), bases)
+	if e != nil {
+		t.Fatal(e)
+	}
+	out, e := Parse(r.Kernel)
+	if e != nil {
+		t.Fatal(e)
+	}
+	ph, ok := findCompatible(out, "simple-panel-dsi").U32("power-supply")
+	if !ok || out.Phandle(ph) != out.Node(pathRegs+"/LDO_REG8") {
+		t.Fatal("panel is not powered by LDO8")
+	}
+	ldo8.Delete("regulator-always-on")
+	if _, e := Convert(in.Bytes(), bases); e == nil {
+		t.Fatal("a panel without supply and without an always-on LDO8 was converted")
+	}
+}
