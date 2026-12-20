@@ -156,7 +156,11 @@ func (s *screen) refreshRelease() {
 		c.setText(name, s.fileText(name, s.localSize))
 		c.setTag("")
 	case s.asset != nil:
-		detail := s.t("%s to download", humanBytes(s.asset.Size))
+		size := s.asset.Size
+		if !s.updating {
+			size = s.asset.DownloadBytes()
+		}
+		detail := s.t("%s to download", humanBytes(size))
 		if k, g, ok := catalog.Variant(s.asset.Name); ok {
 			detail += " - " + s.variantText(k, g)
 		}

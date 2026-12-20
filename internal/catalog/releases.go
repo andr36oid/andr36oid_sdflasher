@@ -22,6 +22,7 @@ import (
 const Repository = "andr36oid/releases"
 
 type Asset struct {
+	Apps    *Asset `json:"apps,omitempty"`
 	Name    string `json:"name"`
 	Size    int64  `json:"size"`
 	URL     string `json:"browser_download_url"`
@@ -109,6 +110,15 @@ func usable(rel []release) []Asset {
 				continue
 			}
 			if strings.HasSuffix(n, ".img.xz") || strings.HasSuffix(n, ".img.zip") || strings.HasSuffix(n, ".img.gz") || strings.HasSuffix(n, ".img") {
+				a.Apps = nil
+				stem, _, _ := strings.Cut(n, ".img")
+				for _, other := range r.Assets {
+					if strings.ToLower(other.Name) == stem+"-apps.zip" {
+						other.Apps = nil
+						a.Apps = &other
+						break
+					}
+				}
 				a.Release = r.Name
 				if a.Release == "" {
 					a.Release = r.Tag
@@ -295,4 +305,29 @@ func receive(body io.Reader, f io.Writer, h io.Writer, n, size int64, progress f
 			return n, re
 		}
 	}
+}
+
+// DownloadApps is called after reading the build facts on BOOT. The mere
+// presence of a ZIP alongside an all-in-one image must not trigger a download.
+func DownloadApps(ctx context.Context, im *firmware.Image, a Asset, dir string, progress func(int64, int64)) (string, error) {
+	if !im.NeedsApps() {
+		return "", nil
+	}
+	if a.Apps == nil {
+		return "", errors.New("the selected release is missing its apps ZIP")
+	}
+	apps := *a.Apps
+	stem, _, ok := strings.Cut(strings.ToLower(a.Name), ".img")
+	if !ok || strings.ToLower(apps.Name) != stem+"-apps.zip" || apps.Size <= 0 || apps.Size >= 2<<30 ||
+		!strings.HasSuffix(a.URL, "/"+a.Name) || apps.URL != strings.TrimSuffix(a.URL, a.Name)+apps.Name {
+		return "", errors.New("the apps ZIP is not from the selected release")
+	}
+	return Download(ctx, apps, dir, progress)
+}
+
+func (a Asset) DownloadBytes() int64 {
+	if a.Apps != nil {
+		return a.Size + a.Apps.Size
+	}
+	return a.Size
 }

@@ -47,7 +47,7 @@ func (s *screen) stepDone(step int) bool {
 	case stepStart:
 		return s.task != taskFix
 	case stepImage:
-		return s.im != nil && s.imageOK()
+		return s.im != nil && s.imageOK() && !s.needApps()
 	case stepCard:
 		return s.drive != nil && s.card != nil && s.cardProblem() == ""
 	case stepConsole:
@@ -199,8 +199,12 @@ func (s *screen) next(step int) {
 		}
 	case stepImage:
 		// the chosen release is downloaded and checked first; loadImage moves on
-		if s.asset != nil && (s.im == nil || s.im.Source != s.asset.URL) {
+		if s.asset != nil && (s.im == nil || s.im.Source != s.asset.URL || s.needApps()) {
 			s.download(*s.asset)
+			return
+		}
+		if s.needApps() {
+			s.chooseApps()
 			return
 		}
 	}

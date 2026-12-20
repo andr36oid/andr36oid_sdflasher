@@ -274,6 +274,17 @@ func execute(ctx context.Context, raw Device, dst *guardedDevice, im *firmware.I
 	if sum != im.SHA256 {
 		return errors.New("source image changed after inspection")
 	}
+	var apps *os.File
+	if p.Mode == "install" && im.NeedsApps() {
+		apps, e = firmware.PrepareApps(ctx, im, src, filepath.Dir(bootPath), func(n, total int64) {
+			notify(Progress{Phase: "preflight", Name: "Bundled apps", Done: n, Total: total})
+		})
+		if e != nil {
+			return fmt.Errorf("preparing bundled apps: %w", e)
+		}
+		defer os.Remove(apps.Name())
+		defer apps.Close()
+	}
 	if guest != nil {
 		gsum, e := firmware.Hash(ctx, guest, p.Guest.Size, func(n, total int64) {
 			notify(Progress{Phase: "preflight", Name: "Checking the game system", Done: n, Total: total})
@@ -337,6 +348,9 @@ func execute(ctx context.Context, raw Device, dst *guardedDevice, im *firmware.I
 		}
 		if w.Boot {
 			return boot, 0
+		}
+		if w.Apps {
+			return apps, 0
 		}
 		if w.System {
 			return system, 0

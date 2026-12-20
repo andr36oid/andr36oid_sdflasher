@@ -437,10 +437,10 @@ func (s *screen) chooseImage() {
 		if st, e := os.Stat(p); e == nil {
 			s.localSize = st.Size()
 		}
-		s.loadImage(p)
+		s.loadImage(p, nil)
 	}, s.win)
 	// release images come packed: only .img.xz, .img.gz and .img.zip are listed
-	d.SetFilter(storage.NewExtensionFileFilter([]string{".xz", ".gz", ".zip"}))
+	d.SetFilter(storage.NewExtensionFileFilter([]string{".img", ".xz", ".gz", ".zip"}))
 	directory, _ := os.Getwd()
 	if s.im != nil && s.im.Source != "" && filepath.IsAbs(s.im.Source) {
 		directory = filepath.Dir(s.im.Source)
@@ -451,7 +451,7 @@ func (s *screen) chooseImage() {
 	s.showFileDialog(d)
 }
 
-func (s *screen) loadImage(p string, origin ...string) {
+func (s *screen) loadImage(p string, release *catalog.Asset) {
 	// a build too old for this flasher: refused by its name, before it is unpacked
 	if date, old := firmware.TooOld(p); old {
 		s.releaseLabel.SetText(s.t("Image rejected. Choose an andr36oid Treble release."))
@@ -460,6 +460,7 @@ func (s *screen) loadImage(p string, origin ...string) {
 	}
 	s.logf("checking image %s", p)
 	s.setBusy(true)
+	updating := s.updating
 	s.activity = imageActivity(p)
 	// The previous selection's staged image is now superseded; remove it so a
 	// session that tries several releases doesn't pile up decompressed copies.
@@ -488,6 +489,17 @@ func (s *screen) loadImage(p string, origin ...string) {
 		var im *firmware.Image
 		if e == nil {
 			im, e = firmware.Load(ctx, p, dir, s.progressFn())
+			if e == nil && im.NeedsApps() && release != nil && !updating {
+				fyne.Do(func() { s.releaseLabel.SetText(s.t("Downloading the apps ZIP...")); s.progress.SetValue(0) })
+				im.AppsPath, e = catalog.DownloadApps(ctx, im, *release, dir, s.progressFn())
+				if e == nil {
+					fyne.Do(func() { s.releaseLabel.SetText(s.t("Checking the apps ZIP...")); s.progress.SetValue(0) })
+					e = firmware.CheckApps(ctx, im, s.progressFn())
+				}
+				if e != nil {
+					firmware.CleanStagedImage(dir, im.Path)
+				}
+			}
 		}
 		fyne.Do(func() {
 			stopped := ctx.Err() != nil
@@ -510,17 +522,17 @@ func (s *screen) loadImage(p string, origin ...string) {
 				return
 			}
 			s.releaseLabel.SetText("")
-			if len(origin) > 0 {
-				im.Source = origin[0]
+			if release != nil {
+				im.Source = release.URL
 			}
 			s.logf("image %s: %d profiles, build %s", im.Version, len(im.Profiles), im.BuildIdentity)
 			s.im = im
-			s.populateImage()
-			s.autoProfile()
-			if s.inSteps && s.step == stepImage {
-				s.showStep(s.after(stepImage))
+			if s.needApps() {
+				s.ready()
+				s.chooseApps()
+				return
 			}
-			s.ready()
+			s.imageReady()
 		})
 	}()
 }
@@ -785,6 +797,9 @@ func (s *screen) download(a catalog.Asset) {
 	if s.busy {
 		return
 	}
+	if s.updating {
+		a.Apps = nil
+	}
 	s.logf("downloading %s", a.URL)
 	s.localFile = ""
 	s.setBusy(true)
@@ -822,7 +837,7 @@ func (s *screen) download(a catalog.Asset) {
 				s.downloadFailed(a, e)
 				return
 			}
-			s.loadImage(p, a.URL)
+			s.loadImage(p, &a)
 		})
 	}()
 }

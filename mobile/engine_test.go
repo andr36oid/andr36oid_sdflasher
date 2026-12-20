@@ -213,3 +213,18 @@ func TestGuestChoice(t *testing.T) {
 		t.Fatal("kept the download of another release")
 	}
 }
+
+func TestAppsImportRequiresMatchingImage(t *testing.T) {
+	s := &Session{}
+	if e := s.LoadApps("bundle.zip", nil); e == nil {
+		t.Fatal("no image selected")
+	}
+	s.image = &firmware.Image{}
+	if e := s.LoadApps("bundle.zip", nil); e == nil {
+		t.Fatal("legacy image accepted bundle")
+	}
+	s.image.Facts = map[string]string{"autoapk": "zip"}
+	if e := s.LoadApps(filepath.Join(t.TempDir(), "missing.zip"), nil); e == nil || s.image.AppsPath != "" {
+		t.Fatal("failed selection attached to image")
+	}
+}

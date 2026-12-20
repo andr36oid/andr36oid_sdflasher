@@ -36,6 +36,7 @@ type Request struct {
 	Action             string                     `json:"action"`
 	Drive              platform.Drive             `json:"drive"`
 	Image              string                     `json:"image,omitempty"`
+	AppsPath           string                     `json:"apps_path,omitempty"`
 	ImageHash          string                     `json:"image_hash,omitempty"`
 	ImageSource        string                     `json:"image_source,omitempty"`
 	CardFingerprint    string                     `json:"card_fingerprint,omitempty"`
@@ -398,6 +399,7 @@ func Worker(job string) error {
 		if e != nil {
 			return e
 		}
+		im.AppsPath = req.AppsPath
 		var freshPack *firmware.DTBPack
 		if req.DTBFile != "" {
 			freshPack, e = firmware.ReadDTBPackReference(req.DTBFile, req.DTBManifest)

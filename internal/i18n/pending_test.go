@@ -5,6 +5,14 @@ package i18n
 // (Text falls back), and TestCatalogsComplete lets them be missing there. Remove a key
 // here once it is translated into every language.
 var awaitingTranslation = map[string]bool{
+	"Bundled apps":                true,
+	"Downloading the apps ZIP...": true,
+	"This image has missing or conflicting apps information on BOOT. Download the image again.":       true,
+	"Unknown AUTOAPK setting on BOOT. This flasher supports image or zip. Check for a newer flasher.": true,
+
+	"Choose the apps ZIP from the same release as the image.": true,
+	"Checking the apps ZIP...":                                true,
+
 	"Where the bootloader comes from": true,
 	"As in the image (recommended): puts back the bootloader that the chosen image file carries. Needs no internet.":                                                                                                                                          true,
 	"Standard U-Boot: the newest test build of the U-Boot the consoles came with. Downloaded from GitHub.":                                                                                                                                                    true,

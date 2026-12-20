@@ -124,7 +124,17 @@ final class WorkState {
   static Work pending;
   static boolean usbJob;
 
+  static volatile String localApps = "";
+
+  static boolean needsLocalApps() {
+    if (image == null || !localApps.isEmpty() || image.optString("source").startsWith("https://")) return false;
+    JSONObject facts = image.optJSONObject("facts");
+    return facts != null && "zip".equals(facts.optString("autoapk"));
+  }
+
   static void clearImage() {
+    if (!localApps.isEmpty()) new java.io.File(localApps).delete();
+    localApps = "";
     image = null;
  dtbLookupKey="";dtbOnlineOffer=null;
     guestOffers = null;

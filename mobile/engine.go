@@ -214,7 +214,36 @@ func (s *Session) Download(asset string, observer Observer) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.image.Source = a.URL
+	if s.image.NeedsApps() {
+		apps, err := catalog.DownloadApps(context.Background(), s.image, a, s.dir, progress(observer, "Downloading the apps ZIP..."))
+		if err != nil {
+			return "", err
+		}
+		if err := s.setApps(apps, observer); err != nil {
+			return "", err
+		}
+	}
 	return encode(s.image)
+}
+
+// LoadApps pairs a local document with the image already selected on Android.
+func (s *Session) LoadApps(path string, observer Observer) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.setApps(path, observer)
+}
+
+func (s *Session) setApps(path string, observer Observer) error {
+	if s.image == nil || !s.image.NeedsApps() {
+		return errors.New("choose a release image that needs an apps ZIP first")
+	}
+	candidate := *s.image
+	candidate.AppsPath = path
+	if err := firmware.CheckApps(context.Background(), &candidate, progress(observer, "Checking the apps ZIP...")); err != nil {
+		return err
+	}
+	s.image.AppsPath = path
+	return nil
 }
 func InspectDisk(d Disk) (string, error) {
 	dev, e := adapt(d)

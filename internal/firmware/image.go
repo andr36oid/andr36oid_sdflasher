@@ -40,6 +40,7 @@ type Profile struct {
 	Hash      string   `json:"hash"`
 }
 type Image struct {
+	AppsPath      string       `json:"-"`
 	DTBVersion    string       `json:"dtb_version,omitempty"`
 	DTBPack       *DTBPack     `json:"-"`
 	Source        string       `json:"source,omitempty"`

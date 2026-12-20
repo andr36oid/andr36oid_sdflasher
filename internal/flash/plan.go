@@ -23,6 +23,7 @@ type Range struct {
 func (r Range) End() int64 { return r.Offset + r.Length }
 
 type Write struct {
+	Apps bool `json:"apps,omitempty"`
 	Range
 	SourceOffset int64  `json:"source_offset"`
 	Boot         bool   `json:"boot"`
@@ -471,6 +472,11 @@ func BuildWith(im *firmware.Image, card Card, size int64, mode, profile string, 
 		return nil, e
 	}
 	if mode == "install" {
+		if im.NeedsApps() {
+			if e = p.planApps(im); e != nil {
+				return nil, e
+			}
+		}
 		p.Probes = capacityProbes(size)
 	}
 	// Commit the backup table before the primary table, after all partition payloads.
@@ -479,6 +485,39 @@ func BuildWith(im *firmware.Image, card Card, size int64, mode, profile string, 
 		return nil, e
 	}
 	return p, nil
+}
+
+// planApps replaces just the source AUTOAPK bytes, including when a
+// prepared layout has moved the partition behind userdata.
+func (p *Plan) planApps(im *firmware.Image) error {
+	src, ok := im.Table.Find(AutoAPK)
+	dst, found := p.Table.Find(AutoAPK)
+	if !ok || !found || dst.Size() < src.Size() {
+		return errors.New("AUTOAPK partition missing or resized")
+	}
+	for i, w := range p.Writes {
+		start, end := dst.Offset(), dst.Offset()+src.Size()
+		if w.Zero || w.Guest || w.Data != nil || w.Offset > start || w.End() < end || w.SourceOffset+start-w.Offset != src.Offset() {
+			continue
+		}
+		out := append([]Write{}, p.Writes[:i]...)
+		if w.Offset < start {
+			before := w
+			before.Length = start - w.Offset
+			out = append(out, before)
+		}
+		out = append(out, Write{Range: Range{"Bundled apps", start, src.Size()}, Apps: true, SourceOffset: src.Offset()})
+		if w.End() > end {
+			after := w
+			after.Offset = end
+			after.Length = w.End() - end
+			after.SourceOffset += end - w.Offset
+			out = append(out, after)
+		}
+		p.Writes = append(out, p.Writes[i+1:]...)
+		return nil
+	}
+	return errors.New("the image does not cover AUTOAPK")
 }
 
 // UseSystemImage writes a file from firmware.PrepareSystem to the system partition instead

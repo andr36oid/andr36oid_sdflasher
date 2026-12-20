@@ -65,7 +65,7 @@ func ParseBuildInfo(b []byte) (map[string]string, bool) {
 }
 
 // FactKeys are the lines of andr36oid-build.txt kept in Image.Facts.
-var FactKeys = []string{"layout", "subsystem", "kernel_line", "gpu_variant", "f2fs_compression"}
+var FactKeys = []string{"layout", "subsystem", "kernel_line", "gpu_variant", "f2fs_compression", "autoapk", "apps_build", "apps_set_sha256"}
 
 // ErrNoBuildInfo is an image without andr36oid-build.txt on BOOT: made before
 // 2026-10-18, or not an andr36oid release at all. This flasher doesn't read the system and
@@ -83,6 +83,9 @@ func releaseFacts(boot filesystem.FileSystem) ([]byte, error) {
 	m, ok := ParseBuildInfo(b)
 	if !ok {
 		return nil, ErrNoBuildInfo
+	}
+	if err := checkAppsPins(b); err != nil {
+		return nil, err
 	}
 	if m["vendor_first_stage_mount"] != "1" {
 		return nil, errors.New("vendor does not contain the Treble mount configuration")

@@ -30,3 +30,24 @@ func TestWriteRequestCarriesTheChosenAndroidSize(t *testing.T) {
 		})
 	}
 }
+
+func TestAppsSelectionFollowsImage(t *testing.T) {
+	im := &firmware.Image{Path: "local.img", Facts: map[string]string{"autoapk": "zip"}}
+	s := &screen{drive: &platform.Drive{}, card: &flash.Card{}, im: im}
+	if !s.needApps() || s.stepDone(stepImage) {
+		t.Fatal("split image skipped the local picker")
+	}
+	s.updating = true
+	if s.needApps() {
+		t.Fatal("update requested a ZIP")
+	}
+	s.updating = false
+	im.AppsPath = "local-apps.zip"
+	if s.needApps() || s.writeRequest(&flash.Plan{Mode: "install"}).AppsPath != im.AppsPath {
+		t.Fatal("the helper lost the selected apps ZIP")
+	}
+	s.im = &firmware.Image{Path: "legacy.img"}
+	if s.needApps() || s.writeRequest(&flash.Plan{Mode: "install"}).AppsPath != "" {
+		t.Fatal("an older image inherited another image's apps ZIP")
+	}
+}

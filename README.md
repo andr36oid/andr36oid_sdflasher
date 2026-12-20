@@ -15,6 +15,8 @@ Go to GitHub releases, and download the binary for your platform. You can use Wi
 
 You do not need to download the andr36oid image. The flash tool will download it from GitHub for you (you can manually specify one if required).
 
+For a new card, the flasher also downloads the matching apps ZIP when the image needs it. If you download the files yourself, choose the image first, then the matching `-apps.zip` from the same release. Leave the ZIP packed. Older all-in-one images work on their own.
+
 To update to future releases of andr36oid, simply run the flash tool again.
 
 Use **Apply hotfixes** to choose an existing card and copy fixes without reflashing. The flasher also offers hotfixes after a successful flash; you can skip that step. Bug fixes start checked, optional extras start unchecked, and you can change any selection. Downloads are checked for size and SHA-256 before they are copied to `BOOT/hotfix/`. The console applies them on its next boot.
@@ -55,7 +57,7 @@ Every job the window offers is reachable in text mode with `-action`:
 - `-action restore`: roll an interrupted update back from the `recovery.json` it left behind.
 - `-action list`: just print the drives the flasher sees, with the path to pass to `-drive`.
 
-Handy flags (see `andr36oid-sdflasher.exe -cli -h` for all): `-image <path>` or `-download` to pick the release; `-drive <path>` to preselect the card; `-profile <id or name>` to preselect the console; `-mode install|update`; `-no-roms` and `-userdata <GiB>` for the install storage layout; `-recovery <path>` for a restore; and `-y` to skip confirmations where it is safe (never for a non-removable disk). A non-removable disk always asks for its path to be typed, even with `-y`.
+Handy flags (see `andr36oid-sdflasher.exe -cli -h` for all): `-image <path>` with `-apps <path>` for a separate apps ZIP, or `-download` to pick the release; `-drive <path>` to preselect the card; `-profile <id or name>` to preselect the console; `-mode install|update`; `-no-roms` and `-userdata <GiB>` for the install storage layout; `-recovery <path>` for a restore; and `-y` to skip confirmations where it is safe (never for a non-removable disk). A non-removable disk always asks for its path to be typed, even with `-y`.
 
 Progress is printed as a percentage for the long steps (verify, download, write, readback). The write is verified by reading the card back, exactly as the window does.
 

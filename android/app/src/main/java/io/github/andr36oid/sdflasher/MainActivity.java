@@ -34,6 +34,7 @@ public final class MainActivity extends Activity {
   private TextView systemLabel;
   private FrameLayout page;
   private Button updateNotice;
+  private Button chooseApps;
   private TextView imageLabel, cardLabel, status, customLabel, mapLegend, usbNotice;
   private Button language, console, profile, chooseCard, action, stop;
   private final List<View> controls = new ArrayList<>();
@@ -355,6 +356,7 @@ public final class MainActivity extends Activity {
     button("Download a release...", v -> releases());
     button("Choose image from disk...", v -> pick(1));
     imageLabel = label("", false);
+    chooseApps = button("Choose the apps ZIP from the same release as the image.", v -> pick(7));
 
     section(1);
     label(t("Choose the microSD card"), true);
@@ -589,7 +591,7 @@ public final class MainActivity extends Activity {
   private boolean stepDone(int step) {
     switch (step) {
       case 0:
-        return WorkState.image != null;
+        return WorkState.image != null && !WorkState.needsLocalApps();
       case 1:
         return WorkState.card != null && WorkState.selected != null;
       case 2:
@@ -646,6 +648,7 @@ public final class MainActivity extends Activity {
       // tinted and borderless buttons lose the platform's disabled look; dim them
       view.setAlpha(view.isEnabled() ? 1f : 0.45f);
     }
+    chooseApps.setVisibility(WorkState.needsLocalApps() ? View.VISIBLE : View.GONE);
     imageLabel.setText(
         WorkState.image == null
             ? t("Choose a release to see its supported consoles and panels.")
@@ -1064,6 +1067,10 @@ public final class MainActivity extends Activity {
       return;
     }
     String lower = name.toLowerCase(Locale.ROOT);
+    if (request == 7 && !lower.endsWith(".zip")) {
+      showError(t("Choose the apps ZIP from the same release as the image."));
+      return;
+    }
     if ((request==5||request==6)&&!lower.endsWith(".zip")){showError(t("This file is not a complete device tree set. Download it again."));return;}
     if (request == 4 && !lower.endsWith(".img")) {
       showError(t("Choose an .img system image."));
@@ -1089,7 +1096,7 @@ public final class MainActivity extends Activity {
       return;
     }
     final String extension =
-        request==5||request==6?".zip":request == 4
+        request==5||request==6||request==7?".zip":request == 4
             ? ".img"
             : request >= 2
                 ? ".dtb"
@@ -1111,12 +1118,16 @@ public final class MainActivity extends Activity {
             int n;
             while ((n = in.read(buffer)) != -1) {
               total += n;
-              if (total > (request==5||request==6?256L<<20:request == 4 ? 4L << 30 : request >= 2 ? 4L << 20 : 32L << 30))
+              if (total > (request==7?(2L<<30)-1:request==5||request==6?256L<<20:request == 4 ? 4L << 30 : request >= 2 ? 4L << 20 : 32L << 30))
                 throw new IOException("Selected file exceeds the size limit");
               out.write(buffer, 0, n);
             }
             out.getFD().sync();
-            if(request==5){WorkState.image=new JSONObject(WorkState.engine.imageDTBs(file.getAbsolutePath()));WorkState.autoProfile();}
+            if (request == 7) {
+              WorkState.engine.loadApps(file.getAbsolutePath(), WorkState::event);
+              WorkState.localApps = file.getAbsolutePath();
+              if (WorkState.step == 0) WorkState.step = 1;
+            } else if(request==5){WorkState.image=new JSONObject(WorkState.engine.imageDTBs(file.getAbsolutePath()));WorkState.autoProfile();}
             else if(request==6){WorkState.dtbFile=file.getAbsolutePath();WorkState.dtbSourcePending=true;}
             else if (request == 4) {
               WorkState.clearSystem();
@@ -1144,7 +1155,7 @@ public final class MainActivity extends Activity {
                   new JSONObject(WorkState.engine.load(file.getAbsolutePath(), WorkState::event));
               WorkState.profile = "";
               WorkState.autoProfile();
-              if (WorkState.step == 0) WorkState.step = 1;
+              if (WorkState.step == 0 && !WorkState.needsLocalApps()) WorkState.step = 1;
             }
             keep = true;
             WorkState.message = "Ready";

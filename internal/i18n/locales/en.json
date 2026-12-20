@@ -1,4 +1,10 @@
 {
+  "Bundled apps": "Bundled apps",
+  "Downloading the apps ZIP...": "Downloading the apps ZIP...",
+  "This image has missing or conflicting apps information on BOOT. Download the image again.": "This image has missing or conflicting apps information on BOOT. Download the image again.",
+  "Unknown AUTOAPK setting on BOOT. This flasher supports image or zip. Check for a newer flasher.": "Unknown AUTOAPK setting on BOOT. This flasher supports image or zip. Check for a newer flasher.",
+  "Choose the apps ZIP from the same release as the image.": "Choose the apps ZIP from the same release as the image.",
+  "Checking the apps ZIP...": "Checking the apps ZIP...",
   "%d device profiles": "%d device profiles",
   "%s is not a removable card. If it is the wrong disk, what is on it is destroyed and cannot be recovered. Check the name and the size once more before you go on.": "%s is not a removable card. If it is the wrong disk, what is on it is destroyed and cannot be recovered. Check the name and the size once more before you go on.",
   "16 GB is the minimum. For Android, we recommend at least 32 GB. 128 GB is the sweet spot for Android and EASYROMS to fit comfortably.": "16 GB is the minimum. For Android, we recommend at least 32 GB. 128 GB is the sweet spot for Android and EASYROMS to fit comfortably.",

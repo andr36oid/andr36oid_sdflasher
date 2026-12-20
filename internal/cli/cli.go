@@ -109,6 +109,7 @@ var errNoDrives = errors.New("no removable card readers found. Insert the card a
 type opts struct {
 	in               *bufio.Reader
 	cache            string
+	appsPath         string
 	imagePath        string
 	download         bool
 	all              bool
@@ -165,6 +166,7 @@ func run(version string, args []string, intro func()) (code int) {
 		loader        = fs.String("bootloader", "", "image, standard or new; optional bootloader choice")
 		loaderFile    = fs.String("bootloader-file", "", "local Rockchip uboot.img; checked before writing")
 		action        = fs.String("action", "", `what to do: "flash" (default), "hotfix", "kernel", "bootloader", "dtbs", "restore" or "list"`)
+		appsPath      = fs.String("apps", "", "matching apps ZIP for a local release image")
 		imagePath     = fs.String("image", "", "path to a release image (.img, .img.xz, .img.gz or .img.zip); flash action")
 		download      = fs.Bool("download", false, "download the release image from GitHub instead of a local file; flash action")
 		all           = fs.Bool("all", false, "also list fixed disks (advanced, dangerous)")
@@ -219,6 +221,7 @@ func run(version string, args []string, intro func()) (code int) {
 		in:             in,
 		cache:          cache,
 		imagePath:      strings.TrimSpace(*imagePath),
+		appsPath:       strings.TrimSpace(*appsPath),
 		download:       *download,
 		all:            *all,
 		drive:          strings.TrimSpace(*drive),
@@ -298,23 +301,24 @@ func runFlash(o opts) int {
 	// 1. Release image.
 	section(1, "Release")
 	path := o.imagePath
+	var release *catalog.Asset
 	if path == "" && o.download {
-		p, err := downloadRelease(o.in, o.cache)
+		p, asset, err := downloadRelease(o.in, o.cache)
 		if err != nil {
 			printFailure("", err)
 			return 1
 		}
-		path = p
+		path, release = p, asset
 	}
 	if path == "" {
 		path = strings.Trim(strings.TrimSpace(prompt(o.in, "Path to the release image (.img, .img.xz, .img.gz or .img.zip), or Enter to download one: ")), "\"'")
 		if path == "" {
-			p, err := downloadRelease(o.in, o.cache)
+			p, asset, err := downloadRelease(o.in, o.cache)
 			if err != nil {
 				printFailure("", err)
 				return 1
 			}
-			path = p
+			path, release = p, asset
 		}
 	}
 	if path == "" {
@@ -389,6 +393,28 @@ func runFlash(o opts) int {
 	mode := o.mode
 	if mode != "install" && mode != "update" {
 		mode = chooseMode(o.in, card.Installed)
+	}
+	if mode == "install" && im.NeedsApps() {
+		if release != nil {
+			o.appsPath, err = catalog.DownloadApps(ctx, im, *release, o.cache, barProgress("downloading apps"))
+			if err != nil {
+				printFailure("Could not download the apps ZIP.", err)
+				return 1
+			}
+			fmt.Println()
+		} else if o.appsPath == "" && !o.assumeYes {
+			o.appsPath = strings.Trim(strings.TrimSpace(prompt(o.in, "Path to the matching apps ZIP: ")), "\"'")
+		}
+		if o.appsPath == "" {
+			fmt.Fprintln(os.Stderr, "This image needs the apps ZIP from the same release. Use -apps with a local image.")
+			return 1
+		}
+		im.AppsPath = o.appsPath
+		if e := firmware.CheckApps(ctx, im, barProgress("checking apps")); e != nil {
+			printFailure("Could not verify the apps ZIP.", e)
+			return 1
+		}
+		fmt.Println()
 	}
 	if mode == "update" && !card.Installed {
 		fmt.Println("Note: this card has no andr36oid install to update. An update keeps the")
@@ -502,6 +528,7 @@ func runFlash(o opts) int {
 		Drive:           drive,
 		Image:           im.Path,
 		ImageHash:       im.SHA256,
+		AppsPath:        im.AppsPath,
 		ImageSource:     im.Source,
 		CardFingerprint: card.Fingerprint,
 		Mode:            mode,
@@ -711,28 +738,28 @@ func runRestore(o opts) int {
 // downloads it into the cache (verified by size and digest by the catalogue),
 // and returns its local path. It is the headless twin of the window's
 // "Download a release..." button.
-func downloadRelease(in *bufio.Reader, cache string) (string, error) {
+func downloadRelease(in *bufio.Reader, cache string) (string, *catalog.Asset, error) {
 	ctx := context.Background()
 	fmt.Println("Checking GitHub releases...")
 	assets, err := catalog.List(ctx)
 	if err != nil {
-		return "", fmt.Errorf("could not list releases: %w", err)
+		return "", nil, fmt.Errorf("could not list releases: %w", err)
 	}
 	if len(assets) == 0 {
-		return "", errors.New("no disk images are attached to the releases yet; choose an image from disk instead")
+		return "", nil, errors.New("no disk images are attached to the releases yet; choose an image from disk instead")
 	}
 	fmt.Println("Release images available to download:")
 	for i, a := range assets {
-		fmt.Printf("  [%d] %s  %s  (%s)\n", i+1, a.Release, a.Name, humanSize(a.Size))
+		fmt.Printf("  [%d] %s  %s  (%s)\n", i+1, a.Release, a.Name, humanSize(a.DownloadBytes()))
 	}
 	a := assets[chooseIndex(in, "Choose a release image to download", len(assets))]
 	fmt.Printf("Downloading %s ...\n", a.Name)
 	p, err := catalog.Download(ctx, a, cache, barProgress("download"))
 	fmt.Println()
 	if err != nil {
-		return "", fmt.Errorf("download failed: %w", err)
+		return "", nil, fmt.Errorf("download failed: %w", err)
 	}
-	return p, nil
+	return p, &a, nil
 }
 
 // resolveRecovery turns a user-supplied path into the recovery folder the
