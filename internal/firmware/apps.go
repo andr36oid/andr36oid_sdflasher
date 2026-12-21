@@ -71,7 +71,7 @@ func checkAppsPins(raw []byte) error {
 		}
 	case "zip":
 		meta, _ := ParseBuildInfo(raw)
-		if meta["format"] != "2" || meta["min_installer_format"] != "4" || build == "" || !appDigest(digest) {
+		if meta["format"] != "2" || meta["min_installer_format"] != "3" && meta["min_installer_format"] != "4" || build == "" || !appDigest(digest) {
 			return errAppsInfo.New()
 		}
 	default:

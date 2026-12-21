@@ -10,7 +10,8 @@ func TestAppsPins(t *testing.T) {
 	build := "apps_build=eng.kenny.20261220.151833\n"
 	set := "apps_set_sha256=" + strings.Repeat("a", 64) + "\n"
 	zip := "autoapk=zip\nmin_installer_format=4\n"
-	for _, s := range []string{"", "autoapk=image\n", zip + build + set} {
+	old := strings.Replace(zip, "format=4", "format=3", 1) // an image the updaters before the apps zip take too
+	for _, s := range []string{"", "autoapk=image\n", zip + build + set, old + build + set} {
 		if e := checkAppsPins([]byte(base + s)); e != nil {
 			t.Errorf("%q: %v", s, e)
 		}
