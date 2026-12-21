@@ -28,6 +28,8 @@ type Drive struct {
 	// Labels: the partition names the listing could read without administrator
 	// rights (Linux only; empty elsewhere). Only shown, never trusted for a write.
 	Labels []string `json:"labels,omitempty"`
+	// Recomputed by Revalidate before Open. Never trust a client-supplied flag.
+	incompleteVolumes bool
 }
 
 // LooksLikeAndr36oid: the listing's partition names are those of an andr36oid
@@ -91,6 +93,9 @@ func Busy(msg string) (string, bool) {
 }
 
 func (d Drive) Label() string {
+	if d.Name == "" {
+		return fmt.Sprintf("%.1f GB - %s", float64(d.Size)/1e9, d.Path)
+	}
 	return fmt.Sprintf("%s - %.1f GB - %s", d.Name, float64(d.Size)/1e9, d.Path)
 }
 

@@ -1,16 +1,36 @@
 package platform
 
 import (
+	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"golang.org/x/sys/windows"
 	"os"
 	"os/exec"
 	"strings"
 	"unsafe"
+
+	"golang.org/x/sys/windows"
 )
 
+//go:embed disks.ps1
+var windowsDiskScript string
+
 func list(all bool) ([]Drive, error) {
+	if !all {
+		return legacyList(false)
+	}
+	ds, warnings, err := ListWithWarnings(true)
+	if err == nil && len(ds) == 0 && len(warnings) > 0 {
+		err = errors.New(strings.Join(warnings, "\n"))
+	}
+	return ds, err
+}
+
+// legacyList is the listing as shipped in v1.0.4, unchanged. It is the only
+// path used while "Show all drives" is off (main #35 must not change
+// anything for anyone who doesn't tick it).
+func legacyList(all bool) ([]Drive, error) {
 	// fixed: any bus but USB, SD and MMC; only listed with all
 	removable := ` -and $_.BusType -in @('USB','SD','MMC')`
 	if all {
@@ -59,18 +79,54 @@ func list(all bool) ([]Drive, error) {
 	return out, e
 }
 
-// firstLine returns the first non-empty, trimmed line of s, capped so a huge
-// error can't flood the UI.
-func firstLine(s string) string {
-	for _, ln := range strings.Split(s, "\n") {
-		if ln = strings.TrimSpace(ln); ln != "" {
-			if len(ln) > 300 {
-				ln = ln[:300]
-			}
-			return ln
+// ListWithWarnings keeps usable cards even if another disk could not be read.
+// Without all it is exactly the old listing. With all, the extended search
+// (main #35) runs, and every drive the old all-drives listing would have shown
+// is kept as well, so ticking the box never shows less than before.
+func ListWithWarnings(all bool) ([]Drive, []string, error) {
+	if !all {
+		ds, err := legacyList(false)
+		return ds, nil, err
+	}
+	old, oldErr := legacyList(true)
+	ds, warnings, err := listExtended()
+	if err != nil {
+		if oldErr != nil {
+			return nil, nil, err
+		}
+		return old, []string{err.Error()}, nil
+	}
+	seen := map[string]bool{}
+	for _, d := range ds {
+		seen[strings.ToLower(d.Path)] = true
+	}
+	for _, d := range old {
+		if !seen[strings.ToLower(d.Path)] {
+			ds = append(ds, d)
 		}
 	}
-	return ""
+	return ds, warnings, nil
+}
+
+func listExtended() ([]Drive, []string, error) {
+	osDisk, err := windowsVolumeDisk()
+	if err != nil {
+		return nil, nil, fmt.Errorf("identifying Windows disk: %w", err)
+	}
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", windowsDiskScript)
+	hide(cmd)
+	b, e := cmd.Output()
+	if e != nil {
+		// cmd.Stderr is nil, so ExitError carries PowerShell's own message; pass it
+		// through instead of just "exit status 1".
+		if ee, ok := e.(*exec.ExitError); ok {
+			if msg := firstLine(string(ee.Stderr)); msg != "" {
+				return nil, nil, fmt.Errorf("%w: %s", e, msg)
+			}
+		}
+		return nil, nil, e
+	}
+	return mergeWindows(b, true, osDisk, volumeDisk, probeDisk)
 }
 
 // Disk IOCTLs and the SET_DISK_ATTRIBUTES layout (ntdddisk.h). Taking the disk
@@ -167,8 +223,14 @@ func Open(d Drive, write bool) (*Handle, error) {
 		// especially when adding hotfixes after a fresh install re-creates the
 		// partitions). Fall back to per-volume lock and dismount for a reader whose
 		// driver rejects SET_DISK_ATTRIBUTES.
-		if setDiskOffline(h, true) == nil {
+		if err := setDiskOffline(h, true); err == nil {
 			offlined = true
+		} else if d.incompleteVolumes {
+			// A failed query can leave an incomplete list. Never interpret
+			// an empty Volumes slice as proof that no mounted volume needs locking.
+			windows.CloseHandle(h)
+			cleanup()
+			return nil, fmt.Errorf("%s%s (%w)", BusyPrefix, d.Path, err)
 		} else {
 			for _, v := range d.Volumes {
 				vp, e := windows.UTF16PtrFromString(v)

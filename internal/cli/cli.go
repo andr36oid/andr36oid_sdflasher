@@ -25,6 +25,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -279,18 +280,29 @@ func run(version string, args []string, intro func()) (code int) {
 // stops. It is the headless "what cards does the app see" question, handy for
 // finding the path to pass to -drive.
 func runList(o opts) int {
-	drives, err := listDrives(o.all)
+	if !o.all {
+		drives, err := listDrives(false)
+		return printDrives(os.Stdout, os.Stderr, drives, nil, err)
+	}
+	drives, warnings, err := platform.ListWithWarnings(true)
+	return printDrives(os.Stdout, os.Stderr, drives, warnings, err)
+}
+
+func printDrives(out, diagnostics io.Writer, drives []platform.Drive, warnings []string, err error) int {
+	for _, warning := range warnings {
+		fmt.Fprintln(diagnostics, warning)
+	}
 	if err != nil {
 		printFailure("Could not list drives.", err)
 		return 1
 	}
 	if len(drives) == 0 {
-		fmt.Fprintln(os.Stderr, errNoDrives.Error())
+		fmt.Fprintln(diagnostics, errNoDrives.Error())
 		return 1
 	}
-	fmt.Println("Detected drives:")
+	fmt.Fprintln(out, "Detected drives:")
 	for i, d := range drives {
-		fmt.Printf("  [%d] %s\n", i+1, driveLabel(d))
+		fmt.Fprintf(out, "  [%d] %s\n", i+1, driveLabel(d))
 	}
 	return 0
 }

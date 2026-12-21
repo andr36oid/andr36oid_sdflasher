@@ -359,7 +359,7 @@ func (s *screen) refreshCards() {
 	case s.lostDrive != "" && s.drive == nil:
 		s.cardLabel.SetText(s.t("The card you chose (%s) is no longer there, or another card is in its place. Nothing was written to it. Put it in again and choose it, or choose another card.", s.lostDrive))
 	case s.listed && len(s.drives) == 0:
-		s.cardLabel.SetText(s.t("No removable cards found. Insert a card and refresh."))
+		s.cardLabel.SetText(strings.Join(append([]string{s.t("No removable cards found. Insert a card and refresh.")}, s.driveWarnings...), "\n"))
 	case s.listed && s.drive == nil:
 		s.cardLabel.SetText(s.t("Insert a microSD card, then select it below."))
 	default:
@@ -435,7 +435,7 @@ func (s *screen) listDrives() {
 	}
 	all := s.allDrives
 	background(func() {
-		ds, e := listDrives(all)
+		ds, warnings, e := listDrives(all)
 		fyne.Do(func() {
 			s.listing = false
 			s.listed = true
@@ -449,6 +449,10 @@ func (s *screen) listDrives() {
 				s.cardLabel.Show()
 				return
 			}
+			for _, w := range warnings {
+				s.logf("  %s", w)
+			}
+			s.driveWarnings = warnings
 			s.logf("%d drive(s) found", len(ds))
 			for _, d := range ds {
 				s.logf("  %s (%s, %d bytes, fixed %v, external %v, write-protected %v)", d.Path, d.Name, d.Size, d.Fixed, d.External, d.WriteProtected)
@@ -472,11 +476,13 @@ func (s *screen) listError(e error) string {
 
 // listDrives lists the cards, or every drive with all; background runs slow work
 // off the window's goroutine. The tests replace both.
-var listDrives = func(all bool) ([]platform.Drive, error) {
+// Without "Show all drives" this is the plain listing, unchanged (main #35).
+var listDrives = func(all bool) ([]platform.Drive, []string, error) {
 	if all {
-		return platform.ListAll()
+		return platform.ListWithWarnings(true)
 	}
-	return platform.List()
+	ds, e := platform.List()
+	return ds, nil, e
 }
 
 var background = func(f func()) { go f() }

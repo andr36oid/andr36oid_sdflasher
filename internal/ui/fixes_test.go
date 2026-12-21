@@ -113,3 +113,19 @@ func TestLargeDrive(t *testing.T) {
 		t.Fatal("large drive rule")
 	}
 }
+
+// A disk that could not be read is named when no card was found, and only then.
+func TestDriveWarnings(t *testing.T) {
+	s := fixScreen(t)
+	s.allDrives, s.listed = true, true
+	const msg = "Disk 2 could not be read"
+	s.driveWarnings = []string{msg}
+	s.setDrives(nil)
+	if !strings.Contains(s.cardLabel.Text, msg) {
+		t.Fatal(s.cardLabel.Text)
+	}
+	s.setDrives([]platform.Drive{{Name: "reader", Path: "card"}})
+	if strings.Contains(s.cardLabel.Text, msg) {
+		t.Fatal(s.cardLabel.Text)
+	}
+}

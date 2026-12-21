@@ -84,7 +84,7 @@ func TestStartChoosesTask(t *testing.T) {
 func noBackground(t *testing.T, drives []platform.Drive) {
 	oldList, oldBackground := listDrives, background
 	t.Cleanup(func() { listDrives, background = oldList, oldBackground })
-	listDrives = func(bool) ([]platform.Drive, error) { return drives, nil }
+	listDrives = func(bool) ([]platform.Drive, []string, error) { return drives, nil, nil }
 	background = func(f func()) { f() }
 }
 

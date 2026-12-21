@@ -116,7 +116,7 @@ func (s *screen) pickCard(head, lead string, then func(platform.Drive)) {
 		status.Show()
 		all := s.allDrives
 		background(func() {
-			ds, e := listDrives(all)
+			ds, _, e := listDrives(all)
 			fyne.Do(func() {
 				status.Hide()
 				if e != nil {

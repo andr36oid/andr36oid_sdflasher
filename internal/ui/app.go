@@ -86,19 +86,20 @@ type screen struct {
 	variantBox        *fyne.Container
 
 	// card
-	drives     []platform.Drive
-	drive      *platform.Drive
-	card       *flash.Card
-	listing    bool
-	listed     bool
-	inspecting bool
-	allDrives  bool   // advanced: fixed disks are listed too
-	lostDrive  string // the chosen card that is no longer listed, until another is chosen
-	allCheck   *widget.Check
-	cardRows   *fyne.Container
-	cardLabel  *widget.Label
-	cardNote   *fyne.Container
-	refresh    *widget.Button
+	drives        []platform.Drive
+	driveWarnings []string // disks "Show all drives" found but could not read (Windows)
+	drive         *platform.Drive
+	card          *flash.Card
+	listing       bool
+	listed        bool
+	inspecting    bool
+	allDrives     bool   // advanced: fixed disks are listed too
+	lostDrive     string // the chosen card that is no longer listed, until another is chosen
+	allCheck      *widget.Check
+	cardRows      *fyne.Container
+	cardLabel     *widget.Label
+	cardNote      *fyne.Container
+	refresh       *widget.Button
 
 	// console
 	profile        string

@@ -1,0 +1,1 @@
+{"disks":[{"system":true,"blocked":true,"boot":false,"number":0},{"system":false,"blocked":true,"boot":true,"number":1},{"number":2,"blocked":false,"boot":false,"system":false,"bus":7,"read_only":false,"size":31914983424}],"errors":[{"number":2,"message":"ไม่สามารถอ่านการ์ดได้"}],"system_volumes":[]}
