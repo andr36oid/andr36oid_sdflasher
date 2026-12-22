@@ -925,6 +925,11 @@ func (s *screen) backToSetup(step int) {
 	s.setBusy(false)
 }
 
+// offerAfterWrite looks for a newer kernel for the card just written (tests don't).
+var offerAfterWrite = func(s *screen, d platform.Drive, identity string, after func()) {
+	s.offerKernelUpdate(d, identity, after)
+}
+
 // showDone is the page after a write that worked.
 func (s *screen) showDone(p *flash.Plan, result jobs.Result, speed *flash.CardSpeed) {
 	drive := *s.drive
@@ -998,13 +1003,19 @@ func (s *screen) showDone(p *flash.Plan, result jobs.Result, speed *flash.CardSp
 		s.win.Close()
 	})
 	closeButton.Importance = widget.HighImportance
-	s.leave(pageView(head, lead, body, nil, eject, another, closeButton))
+	buttons := []fyne.CanvasObject{another, closeButton}
+	if eject != nil { // not after an update; as a nil *widget.Button it would be laid out
+		buttons = append([]fyne.CanvasObject{eject}, buttons...)
+	}
+	s.leave(pageView(head, lead, body, nil, buttons...))
 	fixes := func(d platform.Drive) {
 		after := func() {}
-		if s.applyFixes {
+		// an updated card has no finished setup for the new build yet, so the hotfix page
+		// would only cover this one; it opens when there are fixes to talk about
+		if s.applyFixes && (p.Mode == "install" || s.fixCount > 0) {
 			after = func() { s.offerHotfixes(d, identity) }
 		}
-		s.offerKernelUpdate(d, identity, after)
+		offerAfterWrite(s, d, identity, after)
 	}
 	if p.Mode == "install" {
 		// fixes for this build are offered when the card is back from its first setup

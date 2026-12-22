@@ -5,11 +5,13 @@ import (
 	"strings"
 	"testing"
 
+	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/catalog"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/firmware"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/flash"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/i18n"
+	"github.com/andr36oid/andr36oid-sdflasher/internal/jobs"
 	"github.com/andr36oid/andr36oid-sdflasher/internal/platform"
 )
 
@@ -127,5 +129,24 @@ func TestDriveWarnings(t *testing.T) {
 	s.setDrives([]platform.Drive{{Name: "reader", Path: "card"}})
 	if strings.Contains(s.cardLabel.Text, msg) {
 		t.Fatal(s.cardLabel.Text)
+	}
+}
+
+// The last page of an update has no Eject button. A nil one in its button row closed the
+// window right after every update, before it could say that the card is ready.
+func TestDonePageAfterUpdate(t *testing.T) {
+	old := offerAfterWrite
+	t.Cleanup(func() { offerAfterWrite = old })
+	offered := 0
+	offerAfterWrite = func(_ *screen, _ platform.Drive, _ string, after func()) { offered++; after() }
+	s := testScreen(t, fyne.NewSize(980, 680))
+	s.drive = &platform.Drive{Path: "/dev/sdx", Name: "Card", Size: 64e9}
+	s.applyFixes, s.fixCount = true, 0
+	s.showDone(testPlan(true), jobs.Result{Backup: "/backup"}, nil)
+	if offered != 1 {
+		t.Fatal("no look for a newer kernel after the update", offered)
+	}
+	if s.busy {
+		t.Fatal("the hotfix page covers the last page although there are no hotfixes")
 	}
 }
