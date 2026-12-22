@@ -25,6 +25,33 @@ func TestAppsFromSameRelease(t *testing.T) {
 	}
 }
 
+// The consoles fetch the ZIP by its short name, without the kernel and graphics driver.
+func TestAppsNamedWithoutKind(t *testing.T) {
+	const build = "andr36oid-20261222-0839"
+	data := []byte("apps ZIP")
+	apps := testAsset(data)
+	apps.Name = build + "-apps.zip"
+	apps.URL = "https://github.com/andr36oid/releases/releases/download/v1/" + apps.Name
+	image := testAsset([]byte("image"))
+	image.Name = build + "-5.10-vulkan.img.xz"
+	image.URL = "https://github.com/andr36oid/releases/releases/download/v1/" + image.Name
+	other := Asset{Name: "andr36oid-20261222-0840-apps.zip"}
+	got := usable([]release{
+		{Tag: "a", Published: time.Now(), Assets: []Asset{other, apps, image}},
+		{Tag: "b", Published: time.Now(), Assets: []Asset{image, other}},
+	})
+	if len(got) != 2 || got[0].Apps == nil || got[0].Apps.Name != apps.Name || got[1].Apps != nil {
+		t.Fatalf("wrong matching: %+v", got)
+	}
+	withTransport(t, funcTransport(func(r *http.Request) (*http.Response, error) {
+		return response(r, 200, nil, bytes.NewReader(data)), nil
+	}))
+	im := &firmware.Image{Facts: map[string]string{"autoapk": "zip"}}
+	if _, e := DownloadApps(t.Context(), im, got[0], t.TempDir(), nil); e != nil {
+		t.Fatal(e)
+	}
+}
+
 func TestAppsDownloadFollowsBoot(t *testing.T) {
 	data := []byte("apps ZIP")
 	image := testAsset([]byte("image"))

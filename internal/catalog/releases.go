@@ -111,9 +111,8 @@ func usable(rel []release) []Asset {
 			}
 			if strings.HasSuffix(n, ".img.xz") || strings.HasSuffix(n, ".img.zip") || strings.HasSuffix(n, ".img.gz") || strings.HasSuffix(n, ".img") {
 				a.Apps = nil
-				stem, _, _ := strings.Cut(n, ".img")
 				for _, other := range r.Assets {
-					if strings.ToLower(other.Name) == stem+"-apps.zip" {
+					if appsOf(a.Name, other.Name) {
 						other.Apps = nil
 						a.Apps = &other
 						break
@@ -307,6 +306,14 @@ func receive(body io.Reader, f io.Writer, h io.Writer, n, size int64, progress f
 	}
 }
 
+// appsOf reports whether apps names the apps ZIP of an image file: the image's own
+// name, or that name without the kernel and graphics driver, as the consoles fetch it.
+func appsOf(image, apps string) bool {
+	image, apps = strings.ToLower(image), strings.ToLower(apps)
+	stem, _, ok := strings.Cut(image, ".img")
+	return ok && (apps == stem+"-apps.zip" || apps == variantName.ReplaceAllString(image, "")+"-apps.zip")
+}
+
 // DownloadApps is called after reading the build facts on BOOT. The mere
 // presence of a ZIP alongside an all-in-one image must not trigger a download.
 func DownloadApps(ctx context.Context, im *firmware.Image, a Asset, dir string, progress func(int64, int64)) (string, error) {
@@ -317,8 +324,7 @@ func DownloadApps(ctx context.Context, im *firmware.Image, a Asset, dir string, 
 		return "", errors.New("the selected release is missing its apps ZIP")
 	}
 	apps := *a.Apps
-	stem, _, ok := strings.Cut(strings.ToLower(a.Name), ".img")
-	if !ok || strings.ToLower(apps.Name) != stem+"-apps.zip" || apps.Size <= 0 || apps.Size >= 2<<30 ||
+	if !appsOf(a.Name, apps.Name) || apps.Size <= 0 || apps.Size >= 2<<30 ||
 		!strings.HasSuffix(a.URL, "/"+a.Name) || apps.URL != strings.TrimSuffix(a.URL, a.Name)+apps.Name {
 		return "", errors.New("the apps ZIP is not from the selected release")
 	}
